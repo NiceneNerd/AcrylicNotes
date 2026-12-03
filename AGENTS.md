@@ -1,23 +1,23 @@
-# AGENTS.md — Vault Notes (AcrylicNotes)
+# AGENTS.md — Acrylic Notes
 
 Guidance for coding agents working in this repository. Read this before touching code,
 alongside `HANDOFF.md` and `COMPAT.md`.
 
 ## 1. Project identity
 
-**Vault Notes** is a lightweight, Obsidian-compatible Markdown notes app written in Rust.
+**Acrylic Notes** is a lightweight, Obsidian-compatible Markdown notes app written in Rust.
 It opens an existing Obsidian vault and renders notes, wikilinks, tags, footnotes,
 callouts, embeds, etc. Graph view and the plugin system are intentionally not planned
 as part of the lightweight goals.
 
 Three layers; only the last depends on a GUI toolkit:
 
-1. `vault-core` — scan, watch, index, resolve, frontmatter, atomic writes, CLI.
-2. `vault-md` — comrak parse + Obsidian extensions → IR (`Doc`/`Block`/`Inline`). The IR
+1. `acrylic-core` — scan, watch, index, resolve, frontmatter, atomic writes, CLI.
+2. `acrylic-md` — comrak parse + Obsidian extensions → IR (`Doc`/`Block`/`Inline`). The IR
    is the contract between frontends: an IR→HTML renderer (web) and an IR→widgets
    renderer (GUI) both consume `Doc`.
-3. Frontends: `app` (libcosmic GUI, built on Linux and Windows) and `vault-web`
-   (axum, server-rendered HTML, no JS). Glass lives in the small `vault-glass` crate
+3. Frontends: `app` (libcosmic GUI, built on Linux and Windows) and `acrylic-web`
+   (axum, server-rendered HTML, no JS). Glass lives in the small `acrylic-glass` crate
    behind a `Backdrop` trait.
 
 ## 2. Repository layout (workspace)
@@ -26,14 +26,14 @@ Three layers; only the last depends on a GUI toolkit:
 
 | Member | Purpose |
 | --- | --- |
-| `crates/vault-app` | GUI-free application kernel (state, commands, effects, view models). |
-| `crates/vault-platform` | Platform service contracts (traits + DTOs). |
-| `crates/vault-platform-linux` | Linux adapters (xdg-open, Wayland glass probe). |
-| `vault-glass` | Backdrop trait + per-OS impls. |
-| `vault-core` | UI-free vault. |
-| `vault-md` | Markdown pipeline. |
+| `crates/acrylic-app` | GUI-free application kernel (state, commands, effects, view models). |
+| `crates/acrylic-platform` | Platform service contracts (traits + DTOs). |
+| `crates/acrylic-platform-linux` | Linux adapters (xdg-open, Wayland glass probe). |
+| `acrylic-glass` | Backdrop trait + per-OS impls. |
+| `acrylic-core` | UI-free vault. |
+| `acrylic-md` | Markdown pipeline. |
 | `app` | libcosmic GUI (network/git deps; Linux and Windows). |
-| `vault-web` | Read-only web server. |
+| `acrylic-web` | Read-only web server. |
 | `xtask` | Maintenance tasks. |
 
 `default-members` excludes `app` (libcosmic/iced git deps), so plain `cargo` commands
@@ -51,10 +51,10 @@ Other top-level: `docs/`, `tests/fixtures/` (shared mini-vaults), `feature-split
 - Never write into `.obsidian/`. Read it selectively (attachment folder, link format,
   daily-notes settings). Keep app UI state in the OS config dir.
 - Index in memory, rebuilt at startup, kept fresh by a `notify` watcher. No database in v1.
-- `vault-core` and `vault-md` must stay free of GUI dependencies.
-- `vault-app` must never depend on libcosmic, iced, windows, windows-reactor, HWND/COM
+- `acrylic-core` and `acrylic-md` must stay free of GUI dependencies.
+- `acrylic-app` must never depend on libcosmic, iced, windows, windows-reactor, HWND/COM
   types, or any frontend message enum.
-- Platform services cross `vault-platform` traits only: DTOs are plain data, signatures
+- Platform services cross `acrylic-platform` traits only: DTOs are plain data, signatures
   are synchronous, every fallible op returns an explicit `Result`.
 - Avoid a webview for rendering.
 
@@ -63,13 +63,13 @@ Other top-level: `docs/`, `tests/fixtures/` (shared mini-vaults), `feature-split
 Toolchain: Rust 1.100 (no rust-toolchain pin checked in; CI uses `dtolnay/rust-toolchain@stable`).
 
 - Format: `cargo fmt --all -- --check` (CI). The historical gate uses a subset:
-  `cargo fmt -p vault-glass -p vault-core -p vault-md -p app -p vault-web`.
+  `cargo fmt -p acrylic-glass -p acrylic-core -p acrylic-md -p app -p acrylic-web`.
 - Clippy: `cargo clippy --workspace -- -D warnings`
-  (cross-target: `cargo clippy --target x86_64-pc-windows-gnu -p vault-core -p vault-md -p vault-app -p vault-platform --tests -- -D warnings`).
+  (cross-target: `cargo clippy --target x86_64-pc-windows-gnu -p acrylic-core -p acrylic-md -p acrylic-app -p acrylic-platform --tests -- -D warnings`).
 - Tests (UI-free): `cargo test --workspace --no-fail-fast` (default members exclude `app`).
 - Tests including GUI: `cargo test -p app` (needs network/git).
 - Windows cross-compile shared crates:
-  `cargo check --tests --target x86_64-pc-windows-gnu -p vault-core -p vault-md -p vault-app -p vault-platform`.
+  `cargo check --tests --target x86_64-pc-windows-gnu -p acrylic-core -p acrylic-md -p acrylic-app -p acrylic-platform`.
 
 xtask (`cargo run -p xtask -- <cmd>`):
 
@@ -79,8 +79,8 @@ xtask (`cargo run -p xtask -- <cmd>`):
 
 Binaries:
 
-- `cargo run -p vault-core --bin vault -- index|resolve|backlinks <dir> ...`
-- `cargo run -p vault-web -- [VAULT_PATH] [--port N] [--bind ADDR] [--token T] [--no-auth]`
+- `cargo run -p acrylic-core --bin acrylic -- index|resolve|backlinks <dir> ...`
+- `cargo run -p acrylic-web -- [VAULT_PATH] [--port N] [--bind ADDR] [--token T] [--no-auth]`
 - `cargo run -p app` (libcosmic GUI; Linux and Windows)
 
 Windows cross tooling: `cross` (Docker, `:main` windows-gnu image) or local mingw + wine
@@ -107,7 +107,7 @@ Windows cross tooling: `cross` (Docker, `:main` windows-gnu image) or local ming
 - Run `cargo fmt`, `cargo clippy -- -D warnings`, and `cargo test` before reporting done.
 - Fixtures in `tests/fixtures/` are golden data: copy to a temp dir before mutating;
   changing a fixture requires updating golden expectations in the same commit with a rationale.
-- `vault-md/tests/golden/` holds input `.md` → expected `.html` pairs; regenerate with
+- `acrylic-md/tests/golden/` holds input `.md` → expected `.html` pairs; regenerate with
   `UPDATE_EXPECT=1`.
 - The NFD-filename test is `#[cfg_attr(windows, ignore)]` (Wine rejects combining chars).
 - Windows builds the same libcosmic GUI; cross-target checks run under `cargo
@@ -116,12 +116,14 @@ Windows cross tooling: `cross` (Docker, `:main` windows-gnu image) or local ming
 
 ## 7. Configuration & paths
 
-- App settings: `$XDG_CONFIG_HOME/vault-handoff/settings.json` (pretty, atomic tmp+rename,
+- App settings: `$XDG_CONFIG_HOME/acrylic-notes/settings.json` (pretty, atomic tmp+rename,
   corrupt/missing → defaults, unknown keys ignored, per-change load-modify-store).
+  The pre-rename `vault-handoff` directory is migrated (copied) on first GUI load;
+  `acrylic-web` reads it as a read-only fallback.
 - Vault's `.obsidian/daily-notes.json` drives daily notes; `.obsidian/app.json`
   `strictLineBreaks` is honored at render time.
 - `last_vault` is restored on startup if the dir exists.
-- `vault-web` defaults to the GUI's last-used vault.
+- `acrylic-web` defaults to the GUI's last-used vault.
 
 ## 8. Compatibility / behavior reference
 
@@ -133,14 +135,14 @@ Windows cross tooling: `cross` (Docker, `:main` windows-gnu image) or local ming
 
 ## 9. Agent-specific guidance
 
-- Prefer editing shared crates (`vault-app`, `vault-core`, `vault-md`, `vault-platform`) so
+- Prefer editing shared crates (`acrylic-app`, `acrylic-core`, `acrylic-md`, `acrylic-platform`) so
   both frontends benefit; frontend shells should only orchestrate.
-- When adding behavior, add to `vault_app` view models/reducer and update the shell.
-- Keep the `vault-md` IR stable; renderers consume `Doc`.
+- When adding behavior, add to `acrylic_app` view models/reducer and update the shell.
+- Keep the `acrylic-md` IR stable; renderers consume `Doc`.
 - Web security: every user-controlled path goes through the single guard (`..`/dotfile
   rejection + canonicalize + must stay in vault root); CSP + `nosniff`; raw HTML through
   ammonia sanitization.
-- Link rewriting on rename uses `vault-md::link_spans` / `rewrite_link_targets`
+- Link rewriting on rename uses `acrylic-md::link_spans` / `rewrite_link_targets`
   (span-preserving; skips frontmatter, code, math, raw HTML).
 - Do not claim native Windows verification via Wine; real-Windows checks are user-side.
 - Never modify files in a test vault except through the app's own save path under test.

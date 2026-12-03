@@ -9,7 +9,7 @@
 //!   test-linux          same as test-shared (Linux native)
 //!   build-linux         cargo build on every UI-free member
 //!   test-windows-core   cross-compile check of the platform-neutral shared
-//!                       crates (vault-core, vault-md, vault-app, vault-platform)
+//!                       crates (acrylic-core, acrylic-md, acrylic-app, acrylic-platform)
 //!                       for x86_64-pc-windows-gnu (target must be installed)
 //!   test-windows-native run the shared-crate tests on a real Windows
 //!                       machine over SSH (a local VM, e.g. QEMU):
@@ -27,19 +27,24 @@ const APP_CRATE: &str = "app";
 /// `cargo ... --workspace --exclude app`.
 #[allow(dead_code)]
 const SHARED_CRATES: &[&str] = &[
-    "vault-core",
-    "vault-md",
-    "vault-app",
-    "vault-platform",
-    "vault-platform-linux",
-    "vault-glass",
-    "vault-web",
+    "acrylic-core",
+    "acrylic-md",
+    "acrylic-app",
+    "acrylic-platform",
+    "acrylic-platform-linux",
+    "acrylic-glass",
+    "acrylic-web",
 ];
 
 /// Platform-neutral shared crates: these are the ones expected to
-/// cross-compile for x86_64-pc-windows-gnu. vault-platform-linux and
-/// vault-glass are Linux-only and excluded from the Windows target.
-const WINDOWS_SHARED_CRATES: &[&str] = &["vault-core", "vault-md", "vault-app", "vault-platform"];
+/// cross-compile for x86_64-pc-windows-gnu. acrylic-platform-linux and
+/// acrylic-glass are Linux-only and excluded from the Windows target.
+const WINDOWS_SHARED_CRATES: &[&str] = &[
+    "acrylic-core",
+    "acrylic-md",
+    "acrylic-app",
+    "acrylic-platform",
+];
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -204,11 +209,11 @@ fn run_windows_native_tests(target: &str) -> ! {
     }
 
     // 2. Stage fixture-based test data next to the executables. The
-    //    fixture tests fall back to `<exe_dir>/vaultnotes-fixtures/...`
+    //    fixture tests fall back to `<exe_dir>/acrylicnotes-fixtures/...`
     //    when their compile-time manifest path is absent (another
     //    machine). PowerShell creates intermediate dirs (cmd's mkdir has
     //    no -p), then `scp -r src/. dst/` avoids nesting on re-runs.
-    let fixtures_remote = "vaultnotes-fixtures/vault-md-tests";
+    let fixtures_remote = "acrylicnotes-fixtures/acrylic-md-tests";
     let mkdir_cmd = format!(
         "powershell -Command \"New-Item -ItemType Directory -Path 'C:\\\\Users\\\\{user}\\\\{fixtures_remote}' -Force\""
     );
@@ -219,10 +224,10 @@ fn run_windows_native_tests(target: &str) -> ! {
         .status();
     // Stage both fixture trees next to the executables.
     for (src, dst) in [
-        ("vault-md/tests", "vault-md-tests"),
+        ("acrylic-md/tests", "acrylic-md-tests"),
         ("tests/fixtures", "fixtures"),
     ] {
-        let fixtures_remote = format!("vaultnotes-fixtures/{dst}");
+        let fixtures_remote = format!("acrylicnotes-fixtures/{dst}");
         let fixtures = Command::new("scp")
             .args(ssh_opts)
             .arg("-r")
@@ -239,7 +244,7 @@ fn run_windows_native_tests(target: &str) -> ! {
     // 3. Copy each binary into the guest's profile and run it there.
     //    Destination names are simple sequential names (vnt_1.exe, etc.)
     //    because the Windows OpenSSH SFTP server refuses certain cargo
-    //    hash-based filenames (e.g. vault_core-cfeb8305af893f9e.exe) with
+    //    hash-based filenames (e.g. acrylic_core-cfeb8305af893f9e.exe) with
     //    "dest open ... Failure" even when no such file exists.
     let mut failed = false;
     for (i, exe) in executables.iter().enumerate() {
@@ -293,7 +298,7 @@ fn print_usage() {
     println!("  build-linux           cargo build on every UI-free member");
     println!(
         "  test-windows-core [target]  cross-compile check for x86_64-pc-windows-gnu \
-         (default) of vault-core, vault-md, vault-app, vault-platform"
+         (default) of acrylic-core, acrylic-md, acrylic-app, acrylic-platform"
     );
     println!(
         "  test-windows-native [target]  run the shared-crate tests on a real \

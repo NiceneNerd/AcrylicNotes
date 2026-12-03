@@ -1,0 +1,9 @@
+[package]
+name = "acrylic-platform-linux"
+version = "0.1.0"
+edition = "2021"
+description = "Linux platform adapters: xdg-open external opening, COSMIC appearance probe"
+
+[dependencies]
+acrylic-platform = { path = "../acrylic-platform" }
+acrylic-glass = { path = "../../acrylic-glass" }

@@ -1,25 +1,25 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/vault-app",
-    "crates/vault-platform",
-    "crates/vault-platform-linux",
-    "vault-glass",
-    "vault-core",
-    "vault-md",
+    "crates/acrylic-app",
+    "crates/acrylic-platform",
+    "crates/acrylic-platform-linux",
+    "acrylic-glass",
+    "acrylic-core",
+    "acrylic-md",
     "app",
-    "vault-web",
+    "acrylic-web",
     "xtask",
 ]
 # `app` depends on libcosmic + iced from git repos (pinned revs in
 # app/Cargo.toml), so the default commands build/test the UI-free layers
 # only. Use `--workspace` explicitly where the network/git deps are available.
 default-members = [
-    "crates/vault-app",
-    "crates/vault-platform",
-    "crates/vault-platform-linux",
-    "vault-glass",
-    "vault-core",
-    "vault-md",
-    "vault-web",
+    "crates/acrylic-app",
+    "crates/acrylic-platform",
+    "crates/acrylic-platform-linux",
+    "acrylic-glass",
+    "acrylic-core",
+    "acrylic-md",
+    "acrylic-web",
 ]

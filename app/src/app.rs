@@ -1,6 +1,6 @@
 //! The COSMIC application model: state, messages, update, subscriptions.
 //!
-//! Working rules (M4): all vault logic goes through `vault-core`/`vault-md`;
+//! Working rules (M4): all vault logic goes through `acrylic-core`/`acrylic-md`;
 //! every write is bracketed by the safe save path; the pieces that need
 //! testing without a GUI (save planning, new-note names) are pure functions.
 
@@ -9,6 +9,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use acrylic_app::commands::UiCommand;
 use cosmic::app::ApplicationExt;
 use cosmic::app::{Core, Task};
 use cosmic::iced::core::widget::Id;
@@ -18,24 +19,23 @@ use cosmic::iced::widget::text_editor::{self, Action, Content, Cursor, Edit, Mot
 use cosmic::iced::window::{Icon, Id as WindowId};
 use cosmic::iced::Color;
 use cosmic::widget::{icon, nav_bar, segmented_button};
-use vault_app::commands::UiCommand;
 
-// The pure editor text operations are shared kernel code (vault_app::editor,
+// The pure editor text operations are shared kernel code (acrylic_app::editor,
 // restructure commit 09); the shell converts its iced cursors to Carets
 // and builds native actions from the results.
-use vault_app::editor::{
+use acrylic_app::editor::{
     count_words, first_at_or_after, insert_footnote, next_footnote_number, next_index, offset_of,
     position_of, replace_spans, wiki_query_at, word_after, word_before,
 };
-pub(crate) use vault_app::editor::{find_matches, pair_for};
-use vault_app::ids::SearchRequestId;
-use vault_app::ids::TabId;
-use vault_app::search::SearchHitView;
-use vault_core::{NoteSource, ObsidianSettings, Vault, VaultIndex};
-use vault_md::{parse_note, Doc};
+pub(crate) use acrylic_app::editor::{find_matches, pair_for};
+use acrylic_app::ids::SearchRequestId;
+use acrylic_app::ids::TabId;
+use acrylic_app::search::SearchHitView;
+use acrylic_core::{NoteSource, ObsidianSettings, Vault, VaultIndex};
+use acrylic_md::{parse_note, Doc};
 
-/// A vault-core search hit as the shared session stores it.
-fn hit_view(hit: vault_core::search::SearchHit) -> SearchHitView {
+/// A acrylic-core search hit as the shared session stores it.
+fn hit_view(hit: acrylic_core::search::SearchHit) -> SearchHitView {
     SearchHitView {
         path: hit.path,
         line_no: hit.line_no,
@@ -45,7 +45,7 @@ fn hit_view(hit: vault_core::search::SearchHit) -> SearchHitView {
 
 use crate::live;
 use crate::settings;
-use vault_app::tree::{self, TreeNode};
+use acrylic_app::tree::{self, TreeNode};
 
 /// How the note area is laid out. Defined in settings (it persists) and
 /// re-exported here.
@@ -55,13 +55,13 @@ pub use crate::settings::PaneMode;
 /// persists) and re-exported here.
 pub use crate::settings::LinkPathFormat;
 
-/// How the file tree orders its notes. Defined in `vault-app` (it persists)
+/// How the file tree orders its notes. Defined in `acrylic-app` (it persists)
 /// and re-exported here.
 pub use crate::settings::TreeSort;
 
-/// Which panel the sidebar shows. The shared enum lives in `vault-app`;
+/// Which panel the sidebar shows. The shared enum lives in `acrylic-app`;
 /// this alias keeps the app's historical name at every call site.
-pub use vault_app::navigation::NavSection as SidePanel;
+pub use acrylic_app::navigation::NavSection as SidePanel;
 
 /// XDG icon names for the nav bar (verified present in the Cosmic/Pop icon
 /// themes). Native presentation detail — shared types carry no icon names.
@@ -81,7 +81,7 @@ impl SidePanelIcon for SidePanel {
     }
 }
 
-/// The quick switcher is a shared view model (`vault_app::navigation::
+/// The quick switcher is a shared view model (`acrylic_app::navigation::
 /// QuickSwitcher`): the shell only feeds it the vault's notes and renders
 /// its items.
 /// Id of the switcher's text input (so it can be focused on open).
@@ -89,7 +89,7 @@ pub const SWITCHER_INPUT: &str = "switcher-input";
 
 /// How many notes the quick switcher shows at most (the view model's
 /// policy constant, re-exported for the shell's overlays).
-use vault_app::navigation::SWITCHER_MAX_ITEMS;
+use acrylic_app::navigation::SWITCHER_MAX_ITEMS;
 
 /// Id of the find bar's text input (focused when find opens).
 pub const FIND_INPUT: &str = "find-input";
@@ -126,7 +126,7 @@ pub struct LiveEdit {
 const WIKI_MAX_ITEMS: usize = 8;
 
 /// Cap on vault-wide search results shown.
-pub use vault_app::search::SEARCH_MAX_HITS;
+pub use acrylic_app::search::SEARCH_MAX_HITS;
 
 /// Colors derived once per view pass from the active cosmic theme, so the
 /// reading renderer and views stay theme-agnostic (M4 decision 6: the
@@ -185,8 +185,8 @@ pub struct Tab {
     pub doc: Doc,
     doc_text: String,
     /// Headings for the outline panel, in sync with `doc` (the view
-    /// model lives in `vault_app::navigation`).
-    pub outline: Vec<vault_app::navigation::OutlineEntry>,
+    /// model lives in `acrylic_app::navigation`).
+    pub outline: Vec<acrylic_app::navigation::OutlineEntry>,
     /// Callouts the user folded by hand (ids from the reading renderer).
     pub folds: HashSet<u64>,
     /// Undo snapshots: the text and cursor before each edit, newest last.
@@ -248,7 +248,7 @@ impl Tab {
             self.words = count_words(&text);
             self.chars = text.chars().count();
             self.doc_text = text;
-            self.outline = vault_app::navigation::outline(&self.doc);
+            self.outline = acrylic_app::navigation::outline(&self.doc);
         }
     }
 
@@ -572,7 +572,7 @@ pub enum ZoomTarget {
 /// to the source pane: two panes side by side need more room than one.
 pub const NARROW_WINDOW_WIDTH: f32 = 480.0;
 
-pub struct VaultNotes {
+pub struct AcrylicNotes {
     core: Core,
     pub vault: Option<Vault>,
     /// Snapshot of the derived index; rebuilt after every open/save/reload.
@@ -593,20 +593,20 @@ pub struct VaultNotes {
     // --- M4b ---
     /// Shared application state + reducer (restructure commit 05). The
     /// sidebar section, and later slices, are owned by the kernel.
-    pub shared: vault_app::App,
+    pub shared: acrylic_app::App,
     /// The platform's external opener (restructure commit 06b): URLs and
     /// attachments go through this trait, never a direct shell call.
-    pub opener: Box<dyn vault_platform::ExternalOpener>,
+    pub opener: Box<dyn acrylic_platform::ExternalOpener>,
     /// The platform's appearance service: the compositor's backdrop
     /// preference, read when glass is evaluated.
-    pub appearance: Box<dyn vault_platform::AppearanceService>,
+    pub appearance: Box<dyn acrylic_platform::AppearanceService>,
     pub selected_tag: Option<String>,
-    pub switcher: vault_app::navigation::QuickSwitcher,
+    pub switcher: acrylic_app::navigation::QuickSwitcher,
     // --- M4c ---
     /// When the editor last saw an edit action; drives autosave-on-idle.
     pub last_edit: Option<std::time::Instant>,
     /// The backdrop style the platform offered at startup (glass).
-    pub glass_style: vault_glass::GlassStyle,
+    pub glass_style: acrylic_glass::GlassStyle,
     /// The theme choice the user made (persisted; `System` follows desktop).
     pub theme: settings::ThemeChoice,
     /// Hide the `.md` extension on note rows in the file tree.
@@ -889,7 +889,7 @@ fn paste_then_left(text: String, left: usize) -> Vec<Action> {
 }
 
 // The footnote text operations (insert_footnote, next_footnote_number, and
-// the definition normalization) moved to vault_app::editor (restructure
+// the definition normalization) moved to acrylic_app::editor (restructure
 // commit 09); the shell converts the editor's cursor to a shared Caret
 // and back.
 /// Delete one word: with a selection the edit alone removes it; without
@@ -911,7 +911,7 @@ fn word_delete_actions(has_selection: bool, right: bool) -> Vec<Action> {
 }
 
 // Word motion (word_before/word_after) and the offset/position math
-// moved to vault_app::editor.
+// moved to acrylic_app::editor.
 /// The status bar's label: the note's totals, and the marked words and
 /// characters when there is a selection.
 pub(crate) fn status_label(tab: &Tab, selection: Option<&str>) -> String {
@@ -933,11 +933,11 @@ fn global_key_allowed(status: cosmic::iced::event::Status, overlay_input_open: b
 }
 
 // Find-in-note text scanning (TextMatch, find_matches, first_at_or_after,
-// next_index, replace_spans) moved to vault_app::editor; the shell only
+// next_index, replace_spans) moved to acrylic_app::editor; the shell only
 // drives the editor's cursor with the results.
 // --- wikilink autocomplete --------------------------------------------------
 
-// wiki_query_at moved to vault_app::editor (a Caret in, the byte column
+// wiki_query_at moved to acrylic_app::editor (a Caret in, the byte column
 // of the opening [[ out); the shell converts its cursor.
 /// The closing brackets the auto-pair left directly after the caret.
 ///
@@ -1030,7 +1030,7 @@ fn wiki_replacement(text: &str, cursor: Position, target: &str) -> Option<WikiRe
 /// paths so duplicate-titled notes stay distinguishable.
 pub(crate) fn wiki_paths(query: &str, paths: &[String]) -> Vec<String> {
     let titles: Vec<String> = paths.iter().map(|p| title_of(p)).collect();
-    vault_app::fuzzy::rank(query, &titles, WIKI_MAX_ITEMS)
+    acrylic_app::fuzzy::rank(query, &titles, WIKI_MAX_ITEMS)
         .into_iter()
         .map(|ranked| paths[ranked.index].clone())
         .collect()
@@ -1101,7 +1101,7 @@ fn relative_link_target(from: &str, target: &str) -> String {
 
 // --- auto-pairs -----------------------------------------------------------
 
-// The bracket pair table moved to vault_app::editor.
+// The bracket pair table moved to acrylic_app::editor.
 /// The character at a cursor position. Iced cursor columns are byte
 /// offsets within the line (cosmic-text glyph indices).
 fn char_at(text: &str, pos: Position) -> Option<char> {
@@ -1489,7 +1489,7 @@ fn activate_entity_with<Data: 'static + PartialEq>(
     }
 }
 
-/// Mirrors vault-core's dot-directory rule: reject names that would sneak a
+/// Mirrors acrylic-core's dot-directory rule: reject names that would sneak a
 /// write into `.obsidian/` or friends.
 fn contains_hidden_component(name: &str) -> bool {
     name.split('/').any(|c| c.starts_with('.') && c != ".")
@@ -1513,7 +1513,7 @@ fn theme_task(choice: settings::ThemeChoice) -> Task<Message> {
     )))
 }
 
-impl VaultNotes {
+impl AcrylicNotes {
     /// Open (or switch to) a vault; persists it as the last-used one.
     fn open_vault(&mut self, path: PathBuf) -> Task<Message> {
         match Vault::open(&path) {
@@ -1533,7 +1533,7 @@ impl VaultNotes {
                 // Start with every folder collapsed (user preference).
                 self.collapsed = tree::folder_paths(&self.tree).into_iter().collect();
                 self.core
-                    .set_header_title(format!("Vault Notes — {}", self.vault_name));
+                    .set_header_title(format!("Acrylic Notes — {}", self.vault_name));
                 // Load-modify-store so theme and glass choices survive.
                 let mut persisted = settings::load();
                 persisted.last_vault = Some(path);
@@ -1584,7 +1584,7 @@ impl VaultNotes {
         match self.active_tab() {
             Some(tab) => format!("{} — {}", tab.title(), self.vault_name),
             None if !self.vault_name.is_empty() => self.vault_name.clone(),
-            None => "Vault Notes".to_string(),
+            None => "Acrylic Notes".to_string(),
         }
     }
 
@@ -1727,7 +1727,7 @@ impl VaultNotes {
     fn open_tab(&mut self, path: String) -> Task<Message> {
         self.dismiss_editor_overlays();
         match self.shared.state.tabs.open_or_focus(&path) {
-            vault_app::tabs::TabOpenOutcome::Focused(id) => {
+            acrylic_app::tabs::TabOpenOutcome::Focused(id) => {
                 if self.shared.state.tabs.activate(id).is_some() {
                     // Live-editing state belongs to the previous tab's text.
                     self.live = None;
@@ -1735,7 +1735,7 @@ impl VaultNotes {
                 let focus = self.ensure_live_focus();
                 Task::batch([self.sync_window_title(), focus])
             }
-            vault_app::tabs::TabOpenOutcome::Opened(id) => {
+            acrylic_app::tabs::TabOpenOutcome::Opened(id) => {
                 let source = self
                     .vault
                     .as_ref()
@@ -1802,7 +1802,7 @@ impl VaultNotes {
         match self.vault.as_ref() {
             Some(vault) => {
                 let notes = vault.notes_sorted();
-                let owned: Vec<vault_core::Note> = notes.into_iter().cloned().collect();
+                let owned: Vec<acrylic_core::Note> = notes.into_iter().cloned().collect();
                 self.switcher
                     .set_query(self.switcher.query.clone(), &owned, SWITCHER_MAX_ITEMS);
             }
@@ -2425,21 +2425,21 @@ impl VaultNotes {
     /// The cosmic effect runner: executes the reducer's effects and maps
     /// each outcome into an `AppEvent`. Saves run inline (sync file I/O
     /// at vault scale); async kinds will move onto tasks as they convert.
-    fn run_effects(&mut self, effects: Vec<vault_app::effects::Effect>) {
+    fn run_effects(&mut self, effects: Vec<acrylic_app::effects::Effect>) {
         for effect in effects {
             match effect.kind {
-                vault_app::effects::EffectKind::SaveTab { tab } => {
+                acrylic_app::effects::EffectKind::SaveTab { tab } => {
                     let Some(idx) = self.shared.state.tabs.position(tab) else {
                         // The tab vanished mid-flight: nothing to save.
                         self.shared
-                            .handle(vault_app::effects::AppEvent::SaveCompleted {
+                            .handle(acrylic_app::effects::AppEvent::SaveCompleted {
                                 effect: effect.id,
                             });
                         continue;
                     };
                     let saved = self.save_tab(idx);
                     let event = if saved {
-                        vault_app::effects::AppEvent::SaveCompleted { effect: effect.id }
+                        acrylic_app::effects::AppEvent::SaveCompleted { effect: effect.id }
                     } else {
                         let error = if self.banner.is_some() {
                             "changed on disk while you edited".to_string()
@@ -2448,24 +2448,24 @@ impl VaultNotes {
                                 .clone()
                                 .unwrap_or_else(|| "save failed".to_string())
                         };
-                        vault_app::effects::AppEvent::SaveFailed {
+                        acrylic_app::effects::AppEvent::SaveFailed {
                             effect: effect.id,
                             error,
                         }
                     };
                     self.shared.handle(event);
                 }
-                vault_app::effects::EffectKind::OpenExternal { target } => {
+                acrylic_app::effects::EffectKind::OpenExternal { target } => {
                     // The one shell→platform hop: the adapter object,
                     // selected at startup, owns the shell call.
                     let outcome = match &target {
-                        vault_platform::OpenTarget::Url(url) => self.opener.open_url(url),
-                        vault_platform::OpenTarget::File(path) => self.opener.open_file(path),
+                        acrylic_platform::OpenTarget::Url(url) => self.opener.open_url(url),
+                        acrylic_platform::OpenTarget::File(path) => self.opener.open_file(path),
                     };
                     match outcome {
                         Ok(()) => {
                             self.shared
-                                .handle(vault_app::effects::AppEvent::OpenCompleted {
+                                .handle(acrylic_app::effects::AppEvent::OpenCompleted {
                                     effect: effect.id,
                                 });
                         }
@@ -2475,16 +2475,16 @@ impl VaultNotes {
                             let message = format!("open failed: {error}");
                             self.error = Some(message.clone());
                             self.shared
-                                .handle(vault_app::effects::AppEvent::OpenFailed {
+                                .handle(acrylic_app::effects::AppEvent::OpenFailed {
                                     effect: effect.id,
                                     error: message,
                                 });
                         }
                     }
                 }
-                vault_app::effects::EffectKind::ReloadTab { .. }
-                | vault_app::effects::EffectKind::SearchVault { .. }
-                | vault_app::effects::EffectKind::PersistSettings => {}
+                acrylic_app::effects::EffectKind::ReloadTab { .. }
+                | acrylic_app::effects::EffectKind::SearchVault { .. }
+                | acrylic_app::effects::EffectKind::PersistSettings => {}
             }
         }
     }
@@ -3263,7 +3263,7 @@ impl VaultNotes {
         }
     }
 
-    /// Apply the pending inline tree edit. All writes go through vault-core's
+    /// Apply the pending inline tree edit. All writes go through acrylic-core's
     /// guarded paths; failures surface in the error line.
     fn submit_tree_edit(&mut self) -> Task<Message> {
         let Some(edit) = self.tree_edit.take() else {
@@ -3447,7 +3447,7 @@ impl VaultNotes {
         let mut referrers = Vec::new();
         for old_ref in candidates {
             let text = self.note_text(&old_ref);
-            let hit = vault_md::link_spans(&text).into_iter().any(|span| {
+            let hit = acrylic_md::link_spans(&text).into_iter().any(|span| {
                 !span.raw.is_empty() && pre_index.resolve(&span.raw, &old_ref).is_some_and(in_scope)
             });
             if hit {
@@ -3521,7 +3521,7 @@ impl VaultNotes {
             // The referrer itself may have moved with the rename.
             let from = new_path_of(old_ref).unwrap_or_else(|| old_ref.clone());
             let rewrite = |text: &str| -> Option<String> {
-                vault_md::rewrite_link_targets(text, |span| {
+                acrylic_md::rewrite_link_targets(text, |span| {
                     if span.raw.is_empty() {
                         return None;
                     }
@@ -3684,12 +3684,12 @@ impl VaultNotes {
     }
 }
 
-impl cosmic::Application for VaultNotes {
+impl cosmic::Application for AcrylicNotes {
     type Executor = cosmic::executor::Default;
     type Flags = ();
     type Message = Message;
 
-    const APP_ID: &'static str = "dev.vault-handoff.Notes";
+    const APP_ID: &'static str = "dev.acrylicnotes.Notes";
 
     fn core(&self) -> &Core {
         &self.core
@@ -3733,13 +3733,13 @@ impl cosmic::Application for VaultNotes {
             vault_input: String::new(),
             strict_breaks: false,
             images: RefCell::new(std::collections::HashMap::new()),
-            shared: vault_app::App::new(),
-            opener: vault_platform_linux::external_opener(),
-            appearance: vault_platform_linux::appearance(),
+            shared: acrylic_app::App::new(),
+            opener: acrylic_platform_linux::external_opener(),
+            appearance: acrylic_platform_linux::appearance(),
             selected_tag: None,
-            switcher: vault_app::navigation::QuickSwitcher::default(),
+            switcher: acrylic_app::navigation::QuickSwitcher::default(),
             last_edit: None,
-            glass_style: vault_glass::GlassStyle::Opaque,
+            glass_style: acrylic_glass::GlassStyle::Opaque,
             theme: settings::ThemeChoice::default(),
             hide_md_extension: persisted.hide_md_extension,
             scroll_sync: persisted.scroll_sync,
@@ -3792,7 +3792,7 @@ impl cosmic::Application for VaultNotes {
         tasks.push(app.sync_window_title());
         tasks.push(icon_task);
         tasks.push(theme_task(persisted.theme));
-        if app.glass_style == vault_glass::GlassStyle::Blur {
+        if app.glass_style == acrylic_glass::GlassStyle::Blur {
             // Ask the compositor for the frosted window; visibility still
             // depends on the theme's frosted-windows setting.
             tasks.push(Task::done(cosmic::Action::Cosmic(
@@ -3878,7 +3878,7 @@ impl cosmic::Application for VaultNotes {
                             vault,
                             &tab.path,
                             &text,
-                            vault_app::persistence::ConflictDecision::SaveMineAnyway,
+                            acrylic_app::persistence::ConflictDecision::SaveMineAnyway,
                         ) {
                             ConflictResolution::Saved => tab.base_text = text,
                             ConflictResolution::ExternallyModified => {
@@ -4656,7 +4656,7 @@ impl cosmic::Application for VaultNotes {
                         let wanted = rest.trim();
                         let idx = self.active_tab().and_then(|tab| {
                             tab.doc.blocks.iter().position(|block| match block {
-                                vault_md::Block::FootnoteDef { label, .. } => label == wanted,
+                                acrylic_md::Block::FootnoteDef { label, .. } => label == wanted,
                                 _ => false,
                             })
                         });
@@ -4698,8 +4698,8 @@ impl cosmic::Application for VaultNotes {
                 let effects = self.shared.dispatch(UiCommand::SearchVault {
                     query: query.clone(),
                 });
-                let Some(vault_app::effects::Effect {
-                    kind: vault_app::effects::EffectKind::SearchVault { request, .. },
+                let Some(acrylic_app::effects::Effect {
+                    kind: acrylic_app::effects::EffectKind::SearchVault { request, .. },
                     ..
                 }) = effects.first().cloned()
                 else {
@@ -4709,7 +4709,7 @@ impl cosmic::Application for VaultNotes {
                 // on large vaults. Sync file IO inside is fine at vault scale.
                 Task::perform(
                     async move {
-                        vault_core::search::search(&root, &query, SEARCH_MAX_HITS)
+                        acrylic_core::search::search(&root, &query, SEARCH_MAX_HITS)
                             .unwrap_or_default()
                     },
                     move |hits| {
@@ -4722,7 +4722,7 @@ impl cosmic::Application for VaultNotes {
             }
             Message::SearchDone(hits, request) => {
                 self.shared
-                    .handle(vault_app::effects::AppEvent::SearchCompleted { request, hits });
+                    .handle(acrylic_app::effects::AppEvent::SearchCompleted { request, hits });
                 Task::none()
             }
             Message::SearchOpen(i) => {
@@ -4902,7 +4902,7 @@ impl cosmic::Application for VaultNotes {
                 // The old `#[cfg(not(linux))]` no-op discard is gone by
                 // construction: the adapter always exists.
                 let effects = self.shared.dispatch(UiCommand::OpenExternal {
-                    target: vault_platform::OpenTarget::Url(url),
+                    target: acrylic_platform::OpenTarget::Url(url),
                 });
                 self.run_effects(effects);
                 Task::none()
@@ -4911,7 +4911,7 @@ impl cosmic::Application for VaultNotes {
                 // Vault-relative → absolute, then the platform handler.
                 let absolute = self.attachment_path(&path);
                 let effects = self.shared.dispatch(UiCommand::OpenExternal {
-                    target: vault_platform::OpenTarget::File(absolute),
+                    target: acrylic_platform::OpenTarget::File(absolute),
                 });
                 self.run_effects(effects);
                 Task::none()
@@ -5032,14 +5032,14 @@ fn released_modifier(held: Modifiers, key: &Key) -> Modifiers {
 }
 
 /// What the watcher poll decides to do about one externally changed tab —
-/// shared classification in `vault_app::persistence`.
-pub(crate) use vault_app::persistence::ExternalChangeAction as ExternalAction;
+/// shared classification in `acrylic_app::persistence`.
+pub(crate) use acrylic_app::persistence::ExternalChangeAction as ExternalAction;
 
 /// Classify an external change against the tab's base text (M4 decision 7):
 /// identical content is silent; otherwise dirty tabs conflict and clean
 /// tabs reload.
 pub(crate) fn external_action(disk: &str, base: &str, tab_dirty: bool) -> ExternalAction {
-    vault_app::persistence::classify_external_change(disk, base, tab_dirty)
+    acrylic_app::persistence::classify_external_change(disk, base, tab_dirty)
 }
 
 /// The non-blocking external-change banner: what was reloaded under us, and
@@ -5093,9 +5093,9 @@ pub struct TreeDrag {
 const TREE_DRAG_THRESHOLD: f32 = crate::drag::DRAG_THRESHOLD;
 
 // The save write-path decision (body-only vs full text) and the guarded
-// save itself moved to vault_app::workflow (restructure commit 07); the
+// save itself moved to acrylic_app::workflow (restructure commit 07); the
 // frontend only orchestrates the outcome now.
-use vault_app::workflow::{
+use acrylic_app::workflow::{
     autosave_due, guarded_save, resolve_conflict, ConflictResolution, SaveOutcome,
 };
 
@@ -5164,7 +5164,7 @@ mod tests {
 
     #[test]
     fn tab_save_refuses_to_clobber_external_changes() {
-        use vault_app::workflow::guarded_save;
+        use acrylic_app::workflow::guarded_save;
 
         let tmp = tempfile::TempDir::new().unwrap();
         std::fs::write(tmp.path().join("n.md"), "hello\n").unwrap();
@@ -5177,7 +5177,7 @@ mod tests {
         let base = tab.base_text.clone();
         assert_eq!(
             guarded_save(&mut vault, "n.md", &tab.content.text(), &base),
-            vault_app::workflow::SaveOutcome::Saved
+            acrylic_app::workflow::SaveOutcome::Saved
         );
         assert_eq!(
             vault.note_source("n.md").as_deref(),
@@ -5189,7 +5189,7 @@ mod tests {
         let base = tab.base_text.clone();
         assert_eq!(
             guarded_save(&mut vault, "n.md", &tab.content.text(), &base),
-            vault_app::workflow::SaveOutcome::ExternallyModified
+            acrylic_app::workflow::SaveOutcome::ExternallyModified
         );
         assert_eq!(vault.note_source("n.md").as_deref(), Some("external\n"));
 
@@ -5197,7 +5197,7 @@ mod tests {
         let fresh = vault.note_source("n.md").unwrap();
         assert_eq!(
             guarded_save(&mut vault, "n.md", &tab.content.text(), &fresh),
-            vault_app::workflow::SaveOutcome::Saved
+            acrylic_app::workflow::SaveOutcome::Saved
         );
         assert_eq!(
             vault.note_source("n.md").as_deref(),
@@ -5969,8 +5969,8 @@ mod find_tests {
     }
 
     /// A minimal app with one open tab, for find tests.
-    pub(crate) fn test_app_with_tab(text: &str) -> VaultNotes {
-        let mut app = VaultNotes {
+    pub(crate) fn test_app_with_tab(text: &str) -> AcrylicNotes {
+        let mut app = AcrylicNotes {
             core: cosmic::app::Core::default(),
             vault: None,
             index: VaultIndex::new(Vec::<String>::new()),
@@ -5984,15 +5984,15 @@ mod find_tests {
             vault_input: String::new(),
             strict_breaks: false,
             images: RefCell::new(std::collections::HashMap::new()),
-            shared: vault_app::App::new(),
-            opener: Box::new(vault_platform::testing::RecordingOpener::succeeding()),
-            appearance: Box::new(vault_platform::testing::FixedAppearance {
-                backdrop: vault_platform::Backdrop::Opaque,
+            shared: acrylic_app::App::new(),
+            opener: Box::new(acrylic_platform::testing::RecordingOpener::succeeding()),
+            appearance: Box::new(acrylic_platform::testing::FixedAppearance {
+                backdrop: acrylic_platform::Backdrop::Opaque,
             }),
             selected_tag: None,
-            switcher: vault_app::navigation::QuickSwitcher::default(),
+            switcher: acrylic_app::navigation::QuickSwitcher::default(),
             last_edit: None,
-            glass_style: vault_glass::GlassStyle::Opaque,
+            glass_style: acrylic_glass::GlassStyle::Opaque,
             theme: settings::ThemeChoice::default(),
             hide_md_extension: true,
             scroll_sync: true,
@@ -6967,7 +6967,7 @@ mod link_update_tests {
 
     /// A vault with the given (path, text) files and a rebuilt index.
     /// The TempDir must stay bound in the caller for the files to exist.
-    fn app_with(files: &[(&str, &str)]) -> (tempfile::TempDir, VaultNotes) {
+    fn app_with(files: &[(&str, &str)]) -> (tempfile::TempDir, AcrylicNotes) {
         let tmp = tempfile::TempDir::new().unwrap();
         for (path, text) in files {
             if let Some((dir, _)) = path.rsplit_once('/') {
@@ -7247,9 +7247,9 @@ mod editor_font_tests {
         // The ends are held, so a runaway shortcut cannot make the text
         // vanish.
         let _ = app.update(Message::SettingsEditorFontSize(1000));
-        assert_eq!(app.editor_font_size, vault_app::settings::MAX_FONT_SIZE);
+        assert_eq!(app.editor_font_size, acrylic_app::settings::MAX_FONT_SIZE);
         let _ = app.update(Message::SettingsReadingFontSize(-1000));
-        assert_eq!(app.reading_font_size, vault_app::settings::MIN_FONT_SIZE);
+        assert_eq!(app.reading_font_size, acrylic_app::settings::MIN_FONT_SIZE);
 
         persist_setting(move |s| {
             s.editor_font_size = editor;
@@ -7419,7 +7419,7 @@ mod tree_drag_tests {
     use super::*;
     use cosmic::app::Application as _;
 
-    fn app_with(files: &[(&str, &str)]) -> (tempfile::TempDir, VaultNotes) {
+    fn app_with(files: &[(&str, &str)]) -> (tempfile::TempDir, AcrylicNotes) {
         let tmp = tempfile::TempDir::new().unwrap();
         for (path, text) in files {
             if let Some((dir, _)) = path.rsplit_once('/') {
@@ -7456,7 +7456,7 @@ mod tree_drag_tests {
     }
 
     /// Simulate a press-move-release drag between window positions.
-    fn drag(app: &mut VaultNotes, from: (f32, f32), to: (f32, f32)) {
+    fn drag(app: &mut AcrylicNotes, from: (f32, f32), to: (f32, f32)) {
         app.last_cursor = Some(cosmic::iced::Point::new(from.0, from.1));
         let _ = app.update(Message::MousePressed);
         let _ = app.update(Message::MouseMoved(cosmic::iced::Point::new(to.0, to.1)));
@@ -7598,7 +7598,7 @@ mod live_tests {
     use cosmic::Application as _;
 
     /// Move the live caret (no selection) inside the focused region.
-    fn aim(app: &mut VaultNotes, line: usize, column: usize) {
+    fn aim(app: &mut AcrylicNotes, line: usize, column: usize) {
         let live = app.live.as_mut().expect("live region open");
         live.editor.move_to(Cursor {
             position: Position { line, column },
@@ -7606,7 +7606,7 @@ mod live_tests {
         });
     }
 
-    fn caret(app: &VaultNotes) -> (usize, usize) {
+    fn caret(app: &AcrylicNotes) -> (usize, usize) {
         let editor = &app.live.as_ref().expect("live region open").editor;
         let cursor = editor.cursor().position;
         (cursor.line, cursor.column)
@@ -8750,7 +8750,7 @@ mod tree_sort_tests {
     use super::*;
     use cosmic::app::Application as _;
 
-    fn app_with(files: &[(&str, &str)]) -> (tempfile::TempDir, VaultNotes) {
+    fn app_with(files: &[(&str, &str)]) -> (tempfile::TempDir, AcrylicNotes) {
         let tmp = tempfile::TempDir::new().unwrap();
         for (path, text) in files {
             if let Some((dir, _)) = path.rsplit_once('/') {
@@ -8765,7 +8765,7 @@ mod tree_sort_tests {
     }
 
     /// The names of the tree's rows, depth-first.
-    fn labels(app: &VaultNotes) -> Vec<String> {
+    fn labels(app: &AcrylicNotes) -> Vec<String> {
         fn walk(nodes: &[TreeNode], out: &mut Vec<String>) {
             for node in nodes {
                 match node {
@@ -8817,7 +8817,7 @@ mod tree_sort_tests {
     }
 
     /// A vault with a current note in "Folder/Deep".
-    fn app_with_current_note() -> (tempfile::TempDir, VaultNotes) {
+    fn app_with_current_note() -> (tempfile::TempDir, AcrylicNotes) {
         let (tmp, mut app) = app_with(&[
             ("a.md", ""),
             ("Folder/n.md", ""),
@@ -8873,11 +8873,11 @@ mod tree_sort_tests {
 #[cfg(test)]
 mod platform_tests {
     use super::*;
+    use acrylic_platform::testing::{OpenCall, RecordingOpener};
+    use acrylic_platform::{ExternalOpener, OpenError};
     use cosmic::app::Application as _;
     use std::path::Path;
     use std::sync::Arc;
-    use vault_platform::testing::{OpenCall, RecordingOpener};
-    use vault_platform::{ExternalOpener, OpenError};
 
     /// Exposes a `RecordingOpener` through the trait object while keeping
     /// an inspectable handle outside the app (no downcast needed).
@@ -8899,7 +8899,7 @@ mod platform_tests {
         }
     }
 
-    fn app_with_opener(opener: Arc<RecordingOpener>) -> VaultNotes {
+    fn app_with_opener(opener: Arc<RecordingOpener>) -> AcrylicNotes {
         let mut app = find_tests::test_app_with_tab("");
         app.opener = Box::new(SharedOpener { inner: opener });
         app

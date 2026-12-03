@@ -1,4 +1,4 @@
-//! Reading view: `vault_md` IR → libcosmic widgets (M4 decision 2 — a custom
+//! Reading view: `acrylic_md` IR → libcosmic widgets (M4 decision 2 — a custom
 //! renderer, not HTML). Paragraphs wrap through iced's `rich_text`; every
 //! interactive span carries a URI (`note:`, `wiki:`, `create:`, `tag:`,
 //! `fnref:`, `scroll:`, `open:`) that `update` parses — the URI string is the
@@ -23,10 +23,10 @@ use cosmic::iced::{border, font, Background, Color, Font, Length, Padding};
 use cosmic::widget::{button, column, container, row, scrollable, Space};
 use cosmic::Element;
 
-use vault_core::{NoteSource, Vault, VaultIndex};
-use vault_md::{parse_note, Block, Doc, Embed, Fold, Inline, ListItem, WikiLink};
+use acrylic_core::{NoteSource, Vault, VaultIndex};
+use acrylic_md::{parse_note, Block, Doc, Embed, Fold, Inline, ListItem, WikiLink};
 
-use vault_app::markdown::plain_inlines;
+use acrylic_app::markdown::plain_inlines;
 
 use crate::app::{Message, Palette};
 use serde_json::Value;
@@ -75,7 +75,7 @@ pub fn heading_size(level: u8, base: f32) -> f32 {
 }
 
 // The outline view model (OutlineEntry + outline()) moved to
-// vault_app::navigation with the other navigation view models.
+// acrylic_app::navigation with the other navigation view models.
 
 /// The plain text of a block, descending into nested structures (lists,
 /// quotes, callouts, footnote definitions, tables). Embeds do not descend —
@@ -216,7 +216,7 @@ pub fn render_doc<'a>(doc: &Doc, ctx: &Ctx<'a>) -> Element<'a, Message> {
 ///
 /// Obsidian's reading view gathers the footnote definitions at the end of
 /// the document, under a rule; the web renderer does the same (see
-/// vault-md's `<section class="footnotes">`). The GUI follows.
+/// acrylic-md's `<section class="footnotes">`). The GUI follows.
 fn reading_order(blocks: &[Block]) -> (Vec<usize>, Vec<usize>) {
     let mut prose = Vec::with_capacity(blocks.len());
     let mut footnotes = Vec::new();
@@ -1291,8 +1291,8 @@ mod tests {
     use super::*;
     use std::cell::RefCell;
 
-    use vault_core::{NoteSource, Vault, VaultIndex};
-    use vault_md::WikiTarget;
+    use acrylic_core::{NoteSource, Vault, VaultIndex};
+    use acrylic_md::WikiTarget;
 
     fn ctx_for(vault: &'static Vault, from: &str) -> Ctx<'static> {
         // The Ctx borrows everything it needs; tests leak the small pieces

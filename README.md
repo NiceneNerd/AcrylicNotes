@@ -1,4 +1,4 @@
-# Vault Notes (AcrylicNotes)
+# Acrylic Notes
 
 A lightweight, Obsidian-compatible Markdown notes app written in Rust. It opens
 an existing Obsidian vault and renders notes, wikilinks, tags, footnotes,
@@ -20,20 +20,20 @@ Do be suspicious of this work. Feel free to add human review. You don't have to 
 
 Three layers; only the last depends on a GUI toolkit:
 
-1. **`vault-core`** — UI-free vault: scan, file watching (`notify`), in-memory
+1. **`acrylic-core`** — UI-free vault: scan, file watching (`notify`), in-memory
    index, wikilink resolution, frontmatter handling, atomic/safe writes, CLI.
-2. **`vault-md`** — comrak parse plus Obsidian extensions, lowered into a
+2. **`acrylic-md`** — comrak parse plus Obsidian extensions, lowered into a
    frontend-neutral IR (`Doc`/`Block`/`Inline`). The IR is the contract between
    frontends: an IR→HTML renderer (web) and an IR→widgets renderer (GUI).
 3. **Frontends**:
    - `app` — libcosmic GUI, built on Linux (Wayland glass via
      `ext-background-effect-v1`) and Windows (Mica/Acrylic via
      `window-vibrancy`; build with `accesskit` dropped)
-   - `vault-web` — read-only axum web server (server-rendered HTML, no JS, no webview)
+   - `acrylic-web` — read-only axum web server (server-rendered HTML, no JS, no webview)
 
-Supporting crates: `vault-glass` (a `Backdrop` trait with per-OS impls),
-`crates/vault-app` (GUI-free application kernel: state, commands, view models),
-`crates/vault-platform` + `crates/vault-platform-linux` (platform service
+Supporting crates: `acrylic-glass` (a `Backdrop` trait with per-OS impls),
+`crates/acrylic-app` (GUI-free application kernel: state, commands, view models),
+`crates/acrylic-platform` + `crates/acrylic-platform-linux` (platform service
 contracts as traits + plain-data DTOs), and `xtask` (maintenance tasks).
 
 ### Core principles
@@ -51,14 +51,14 @@ contracts as traits + plain-data DTOs), and `xtask` (maintenance tasks).
 
 | Member | Purpose |
 | --- | --- |
-| `crates/vault-app` | GUI-free application kernel (state, commands, effects, view models) |
-| `crates/vault-platform` | Platform service contracts (traits + DTOs) |
-| `crates/vault-platform-linux` | Linux adapters (xdg-open, Wayland glass probe) |
-| `vault-glass` | `Backdrop` trait + per-OS implementations |
-| `vault-core` | UI-free vault (scan/watch/index/resolve/save/CLI) |
-| `vault-md` | Markdown pipeline: comrak + Obsidian extensions → IR + HTML renderer |
+| `crates/acrylic-app` | GUI-free application kernel (state, commands, effects, view models) |
+| `crates/acrylic-platform` | Platform service contracts (traits + DTOs) |
+| `crates/acrylic-platform-linux` | Linux adapters (xdg-open, Wayland glass probe) |
+| `acrylic-glass` | `Backdrop` trait + per-OS implementations |
+| `acrylic-core` | UI-free vault (scan/watch/index/resolve/save/CLI) |
+| `acrylic-md` | Markdown pipeline: comrak + Obsidian extensions → IR + HTML renderer |
 | `app` | libcosmic GUI |
-| `vault-web` | Read-only web server |
+| `acrylic-web` | Read-only web server |
 | `xtask` | Maintenance tasks (cross-tests, parity report) |
 
 `default-members` excludes `app` (libcosmic/iced git dependencies), so plain
@@ -85,10 +85,10 @@ cargo test --workspace --no-fail-fast
 cargo run -p app                 # libcosmic GUI (Linux and Windows)
 
 # Read-only web server (defaults to the GUI's last-used vault)
-cargo run -p vault-web -- [VAULT_PATH] [--port N] [--bind ADDR] [--token T] [--no-auth]
+cargo run -p acrylic-web -- [VAULT_PATH] [--port N] [--bind ADDR] [--token T] [--no-auth]
 
 # CLI
-cargo run -p vault-core --bin vault -- index|resolve|backlinks <dir> ...
+cargo run -p acrylic-core --bin acrylic -- index|resolve|backlinks <dir> ...
 ```
 
 Formatting and linting:
@@ -115,7 +115,7 @@ mingw + Wine; see `.cargo/config.toml`, `Cross.toml`, and the `xtask` commands
 
 - Fixtures in `tests/fixtures/` are golden data — copy to a temp dir before
   mutating.
-- `vault-md/tests/golden/` holds input `.md` → expected `.html` pairs;
+- `acrylic-md/tests/golden/` holds input `.md` → expected `.html` pairs;
   regenerate with `UPDATE_EXPECT=1`.
 - Headless Windows UI tests run under Wine; real rendering/IME/DPI/packaging
   verification on Windows is user-side.

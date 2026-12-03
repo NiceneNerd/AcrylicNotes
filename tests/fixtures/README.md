@@ -1,7 +1,7 @@
 # Fixture Vaults
 
 Miniature vaults shared by scenario tests, conformance suites, and both frontends.
-Each subdirectory is a self-contained vault that `vault-core` can scan and open.
+Each subdirectory is a self-contained vault that `acrylic-core` can scan and open.
 
 | Fixture | Covers |
 | --- | --- |

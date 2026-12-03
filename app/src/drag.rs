@@ -153,7 +153,7 @@ impl Operation<TreeBounds> for Collect {
 }
 
 /// A task that measures the tree rows' current bounds. Map the result
-/// into a message and store it; see `VaultNotes::measure_tree_bounds`.
+/// into a message and store it; see `AcrylicNotes::measure_tree_bounds`.
 pub fn measure_tree_bounds() -> iced_task::Task<TreeBounds> {
     iced_task::widget::<TreeBounds>(Collect {
         bounds: TreeBounds::default(),

@@ -2,27 +2,52 @@
 //! stored as JSON in the XDG config directory. A plain file — not
 //! cosmic-config — so the app also works outside a full COSMIC session.
 //!
-//! The settings *data* (the DTO and choice enums) lives in `vault-app`
+//! The settings *data* (the DTO and choice enums) lives in `acrylic-app`
 //! so both frontends bind to the same document; this module owns this
 //! platform's storage (XDG path, atomic tmp+rename writes).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub use vault_app::settings::{
+pub use acrylic_app::settings::{
     clamp_font_size, AppSettings, LinkPathFormat, PaneMode, ReadingMargin, ThemeChoice, TreeSort,
 };
 
-/// `$XDG_CONFIG_HOME/vault-handoff/settings.json`.
+/// `$XDG_CONFIG_HOME/acrylic-notes/settings.json`.
 fn config_file() -> Option<PathBuf> {
+    dirs::config_dir().map(|dir| dir.join("acrylic-notes").join("settings.json"))
+}
+
+/// Pre-rename location (`$XDG_CONFIG_HOME/vault-handoff/settings.json`),
+/// consulted once to carry settings across the project rename.
+fn legacy_config_file() -> Option<PathBuf> {
     dirs::config_dir().map(|dir| dir.join("vault-handoff").join("settings.json"))
 }
 
 /// Load settings, falling back to defaults when missing or unreadable.
 pub fn load() -> AppSettings {
-    config_file()
-        .and_then(|path| load_from(&path))
-        .unwrap_or_default()
+    match config_file() {
+        Some(path) => {
+            let legacy = legacy_config_file();
+            load_with_fallback(&path, legacy.as_deref()).unwrap_or_default()
+        }
+        None => AppSettings::default(),
+    }
+}
+
+/// Read `new`; if it does not exist yet, fall back to the pre-rename
+/// `legacy` file and copy it to `new` (one-time migration). A file that
+/// exists but fails to parse is NOT replaced by legacy settings.
+fn load_with_fallback(new: &Path, legacy: Option<&Path>) -> Option<AppSettings> {
+    if let Some(settings) = load_from(new) {
+        return Some(settings);
+    }
+    if new.exists() {
+        return None;
+    }
+    let settings = load_from(legacy?)?;
+    let _ = store_to(new, &settings);
+    Some(settings)
 }
 
 /// Persist settings; failures are non-fatal (settings are a convenience).
@@ -145,5 +170,29 @@ mod tests {
         std::fs::write(&path, r#"{"sidebar_width": 320.0, "sidebar_solid": true}"#).unwrap();
         let loaded = load_from(&path).unwrap();
         assert_eq!(loaded, AppSettings::default());
+    }
+
+    #[test]
+    fn pre_rename_settings_migrate_to_the_new_location_once() {
+        let tmp = tempfile::TempDir::new().unwrap();
+        let new = tmp.path().join("acrylic-notes").join("settings.json");
+        let legacy_dir = tmp.path().join("vault-handoff");
+        let legacy = legacy_dir.join("settings.json");
+        std::fs::create_dir_all(&legacy_dir).unwrap();
+        std::fs::write(&legacy, r#"{"last_vault": "/notes"}"#).unwrap();
+
+        // First load migrates: the pre-rename settings come back...
+        let loaded = load_with_fallback(&new, Some(&legacy)).expect("legacy settings");
+        assert_eq!(loaded.last_vault, Some(PathBuf::from("/notes")));
+        // ...and now live at the new path too.
+        assert_eq!(load_from(&new).as_ref(), Some(&loaded));
+
+        // Nothing at either path -> nothing to load.
+        let fresh = tmp.path().join("fresh").join("settings.json");
+        assert_eq!(load_with_fallback(&fresh, None), None);
+
+        // A corrupt file at the new path is not replaced by legacy settings.
+        std::fs::write(&new, "{not json").unwrap();
+        assert_eq!(load_with_fallback(&new, Some(&legacy)), None);
     }
 }

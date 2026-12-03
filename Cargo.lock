@@ -102,6 +102,94 @@ dependencies = [
 ]
 
 [[package]]
+name = "acrylic-app"
+version = "0.1.0"
+dependencies = [
+ "acrylic-core",
+ "acrylic-md",
+ "acrylic-platform",
+ "nucleo",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "acrylic-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "grep",
+ "hashbrown 0.14.5",
+ "ignore",
+ "notify",
+ "notify-debouncer-full",
+ "parking_lot",
+ "regex",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-normalization",
+ "walkdir",
+]
+
+[[package]]
+name = "acrylic-glass"
+version = "0.1.0"
+dependencies = [
+ "raw-window-handle",
+ "window-vibrancy",
+]
+
+[[package]]
+name = "acrylic-md"
+version = "0.1.0"
+dependencies = [
+ "acrylic-core",
+ "ammonia",
+ "comrak",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "acrylic-platform"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "acrylic-platform-linux"
+version = "0.1.0"
+dependencies = [
+ "acrylic-glass",
+ "acrylic-platform",
+]
+
+[[package]]
+name = "acrylic-web"
+version = "0.1.0"
+dependencies = [
+ "acrylic-core",
+ "acrylic-md",
+ "axum",
+ "dirs",
+ "http-body-util",
+ "mime_guess",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -238,6 +326,12 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 name = "app"
 version = "0.1.0"
 dependencies = [
+ "acrylic-app",
+ "acrylic-core",
+ "acrylic-glass",
+ "acrylic-md",
+ "acrylic-platform",
+ "acrylic-platform-linux",
  "chrono",
  "dirs",
  "image",
@@ -249,12 +343,6 @@ dependencies = [
  "serde_json",
  "tempfile",
  "unicode-segmentation",
- "vault-app",
- "vault-core",
- "vault-glass",
- "vault-md",
- "vault-platform",
- "vault-platform-linux",
 ]
 
 [[package]]
@@ -6827,94 +6915,6 @@ dependencies = [
  "aligned-vec",
  "num-traits",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "vault-app"
-version = "0.1.0"
-dependencies = [
- "nucleo",
- "serde",
- "serde_json",
- "tempfile",
- "unicode-segmentation",
- "vault-core",
- "vault-md",
- "vault-platform",
-]
-
-[[package]]
-name = "vault-core"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "grep",
- "hashbrown 0.14.5",
- "ignore",
- "notify",
- "notify-debouncer-full",
- "parking_lot",
- "regex",
- "serde",
- "serde-saphyr",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "unicode-normalization",
- "walkdir",
-]
-
-[[package]]
-name = "vault-glass"
-version = "0.1.0"
-dependencies = [
- "raw-window-handle",
- "window-vibrancy",
-]
-
-[[package]]
-name = "vault-md"
-version = "0.1.0"
-dependencies = [
- "ammonia",
- "comrak",
- "tempfile",
- "thiserror 2.0.21",
- "vault-core",
-]
-
-[[package]]
-name = "vault-platform"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "vault-platform-linux"
-version = "0.1.0"
-dependencies = [
- "vault-glass",
- "vault-platform",
-]
-
-[[package]]
-name = "vault-web"
-version = "0.1.0"
-dependencies = [
- "axum",
- "dirs",
- "http-body-util",
- "mime_guess",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tower",
- "vault-core",
- "vault-md",
 ]
 
 [[package]]

@@ -3,13 +3,13 @@
 //! The live preview renders every top-level block of a note like the
 //! reading pane does — except the block being edited, which renders as
 //! a raw-source text editor. The block-to-text mapping comes from
-//! vault-md's per-block source spans (`Doc::spans`): a block spans
+//! acrylic-md's per-block source spans (`Doc::spans`): a block spans
 //! from its first line to the line before the next block, blank lines
 //! attaching to the block above. Those spans therefore tile the text
 //! with no gaps, and pushing an edited block's source back into the
 //! note is a single contiguous line-range replace.
 
-use vault_md::Doc;
+use acrylic_md::Doc;
 
 /// One editable region of a note: an inclusive 1-based file-line range.
 ///
@@ -169,7 +169,7 @@ pub fn content_end(source: &str) -> (usize, usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vault_md::parse_note;
+    use acrylic_md::parse_note;
 
     fn round_trips(text: &str) {
         let doc = parse_note(text);

@@ -16,8 +16,8 @@ use cosmic::Element;
 
 use crate::app::{
     editor_shortcut, find_matches, footnote_entry_binding, parent_of, tab_label_parts, title_of,
-    tree_note_label, unicode_char, unicode_entry_binding, LinkPathFormat, Message, Palette,
-    PaneMode, SidePanel, SortMenuAction, TreeMenuAction, TreeSort, VaultNotes, ATTACHMENT_INPUT,
+    tree_note_label, unicode_char, unicode_entry_binding, AcrylicNotes, LinkPathFormat, Message,
+    Palette, PaneMode, SidePanel, SortMenuAction, TreeMenuAction, TreeSort, ATTACHMENT_INPUT,
     EDITOR_FONT_INPUT, EDITOR_INPUT, FIND_INPUT, READING_FONT_INPUT, SIDEBAR_OPACITY,
     TREE_EDIT_INPUT,
 };
@@ -29,7 +29,7 @@ use crate::panels;
 use crate::panels::with_alpha;
 use crate::reading;
 use crate::scroll::READING_SCROLL;
-use vault_app::tree::TreeNode;
+use acrylic_app::tree::TreeNode;
 
 /// Fixed vertical padding around the reading text column: enough to give
 /// the document some breathing room, but not part of the user-configurable
@@ -40,7 +40,7 @@ const READING_VERTICAL_PADDING: f32 = 8.0;
 /// never overlays the text.
 const SCROLLBAR_SPACING: f32 = 8.0;
 
-pub fn view(app: &VaultNotes) -> Element<'_, Message> {
+pub fn view(app: &AcrylicNotes) -> Element<'_, Message> {
     if app.vault.is_none() {
         empty_state(app)
     } else {
@@ -57,7 +57,7 @@ pub fn view(app: &VaultNotes) -> Element<'_, Message> {
 }
 
 /// Header controls: save + pane mode. Empty until a vault is open.
-pub fn header_start(app: &VaultNotes) -> Vec<Element<'_, Message>> {
+pub fn header_start(app: &AcrylicNotes) -> Vec<Element<'_, Message>> {
     if app.vault.is_none() {
         return Vec::new();
     }
@@ -114,11 +114,11 @@ pub fn header_start(app: &VaultNotes) -> Vec<Element<'_, Message>> {
 
 // --- empty state -----------------------------------------------------------
 
-fn empty_state(app: &VaultNotes) -> Element<'_, Message> {
+fn empty_state(app: &AcrylicNotes) -> Element<'_, Message> {
     let palette = Palette::from(&cosmic::theme::active());
     let mut col = column::Column::new().spacing(16).max_width(460);
     col = col.push(icon::from_name("folder-symbolic").size(64));
-    col = col.push(text::title2("Vault Notes"));
+    col = col.push(text::title2("Acrylic Notes"));
     col = col.push(text(
         "Open an Obsidian vault folder to begin. Files stay on disk; the \
          app only ever writes through its safe save path.",
@@ -145,7 +145,7 @@ fn empty_state(app: &VaultNotes) -> Element<'_, Message> {
 
 // --- main layout -----------------------------------------------------------
 
-fn main_view<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn main_view<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let mut col = column::Column::new()
         .width(Length::Fill)
         .height(Length::Fill);
@@ -283,7 +283,7 @@ fn link_updates_view<'a>(
 /// rounding setting (`radius_s`), so the panel goes square automatically
 /// under the Sharp preference. Width is fixed; the panel is shown or
 /// hidden whole via the titlebar toggle.
-fn sidebar<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn sidebar<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let mut col = column::Column::new().spacing(0).width(Length::Fill);
     col = col.push(
         nav_bar(&app.nav_model, Message::NavSelect)
@@ -346,7 +346,7 @@ fn sidebar<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
         .into()
 }
 
-fn tree_view<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn tree_view<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let mut col = column::Column::new().spacing(0).width(Length::Fill);
     // The toolbar: the sort order and the fold controls.
     col = col.push(tree_toolbar(app, palette));
@@ -389,7 +389,7 @@ fn tree_view<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> 
 /// The row stays quiet on purpose: flat buttons, small icons, a muted
 /// label, and the fold controls pushed to the far right, away from the
 /// order they act on.
-fn tree_toolbar<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn tree_toolbar<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     // The path-aware controls need a note to work from: with none open,
     // they have no path to keep open.
     let has_note = app.active_tab_path().is_some();
@@ -574,7 +574,7 @@ fn menu_row<'a>(
 }
 
 /// The inline name input for new-note / new-folder / rename edits.
-fn tree_edit_row<'a>(app: &'a VaultNotes, indent: f32) -> cosmic::Element<'a, Message> {
+fn tree_edit_row<'a>(app: &'a AcrylicNotes, indent: f32) -> cosmic::Element<'a, Message> {
     let value = app
         .tree_edit
         .as_ref()
@@ -599,7 +599,7 @@ fn tree_edit_row<'a>(app: &'a VaultNotes, indent: f32) -> cosmic::Element<'a, Me
 fn nodes_view<'a>(
     nodes: &'a [TreeNode],
     depth: usize,
-    app: &'a VaultNotes,
+    app: &'a AcrylicNotes,
     palette: Palette,
 ) -> Element<'a, Message> {
     let mut col = column::Column::new().spacing(0).width(Length::Fill);
@@ -714,7 +714,7 @@ fn nodes_view<'a>(
 
 // --- note area -------------------------------------------------------------
 
-fn note_area<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn note_area<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let Some(idx) = app.active_idx() else {
         return container(
             text("Open a note from the sidebar, or click a link in reading view.")
@@ -757,7 +757,7 @@ fn note_area<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> 
 /// Each tab shows the note's title and, dimmed beside it, the folder the
 /// note lives in — two notes with the same name are told apart at a
 /// glance. The folder is cut off with an ellipsis when it does not fit.
-fn tab_bar<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn tab_bar<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     if app.tabs.is_empty() {
         return container(text("No open tabs").class(palette.muted))
             .padding(4)
@@ -850,7 +850,7 @@ fn folder_width(folder: &str) -> Length {
 /// The in-note find bar (Ctrl+F): query, live count, prev/next, case
 /// toggle, close — plus a replace row. Keys are routed globally while it
 /// is open (Enter next, Shift+Enter previous, Esc close).
-fn find_bar<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn find_bar<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let find = app.find.as_ref().expect("find bar rendered without state");
     let buffer = app
         .active_tab()
@@ -943,7 +943,7 @@ fn editor_surface_style(theme: &cosmic::Theme, status: text_editor::Status) -> t
 }
 
 fn editor_pane<'a>(
-    app: &'a VaultNotes,
+    app: &'a AcrylicNotes,
     tab: &'a crate::app::Tab,
     palette: Palette,
     wiki: Option<&'a crate::app::WikiComplete>,
@@ -1081,7 +1081,7 @@ fn wiki_dropdown<'a>(wiki: &'a crate::app::WikiComplete, palette: Palette) -> El
 }
 
 fn reading_pane<'a>(
-    app: &'a VaultNotes,
+    app: &'a AcrylicNotes,
     tab: &'a crate::app::Tab,
     palette: Palette,
 ) -> Element<'a, Message> {
@@ -1144,7 +1144,7 @@ fn reading_pane<'a>(
 /// over that block's source. Click a block to edit it; Escape commits
 /// it back to the render.
 fn live_pane<'a>(
-    app: &'a VaultNotes,
+    app: &'a AcrylicNotes,
     tab: &'a crate::app::Tab,
     palette: Palette,
 ) -> Element<'a, Message> {
@@ -1220,7 +1220,7 @@ fn live_pane<'a>(
 /// editor, or the block rendered for clicking (the frontmatter and a
 /// blank note's body get their own standing regions).
 fn live_region<'a>(
-    app: &'a VaultNotes,
+    app: &'a AcrylicNotes,
     tab: &'a crate::app::Tab,
     ctx: &reading::Ctx<'a>,
     palette: Palette,
@@ -1284,7 +1284,7 @@ fn stack_from<'a>(ctx: &reading::Ctx<'a>) -> Vec<String> {
 /// from the note text (see `live_action`). `Shrink` height lets the
 /// buffer grow with its content while the surrounding blocks re-render.
 fn focused_block_editor<'a>(
-    app: &'a VaultNotes,
+    app: &'a AcrylicNotes,
     palette: Palette,
     region: usize,
 ) -> Element<'a, Message> {
@@ -1515,7 +1515,7 @@ pub(crate) fn live_key_binding(
 ///
 /// A selection counts on its own too: the marked words and characters
 /// are shown next to the note's totals.
-fn status_bar<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn status_bar<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let Some(tab) = app.active_tab() else {
         return container(text("")).width(Length::Fill).into();
     };
@@ -1530,7 +1530,7 @@ fn status_bar<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message>
 /// The settings context drawer (Phase G): toggles and steppers for every
 /// persisted preference. Each change updates the app field immediately and
 /// persists through load-modify-store.
-pub fn settings_view<'a>(app: &'a VaultNotes) -> Element<'a, Message> {
+pub fn settings_view<'a>(app: &'a AcrylicNotes) -> Element<'a, Message> {
     let toggle = |label: &'a str, on: bool, msg: Message| {
         settings::item(
             label,
@@ -1796,7 +1796,7 @@ fn popup_style(palette: Palette) -> impl Fn(&cosmic::Theme) -> cosmic::widget::c
 /// position, so this anchors to the editor's bottom edge like the
 /// wikilink dropdown. Shows `u` plus the digits so far, the resolved
 /// character once the codepoint is valid, and the key hints.
-fn unicode_entry_overlay<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn unicode_entry_overlay<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let hex = app.unicode_input.as_deref().unwrap_or("");
     let mut col = column::Column::new()
         .spacing(2)
@@ -1823,7 +1823,7 @@ fn unicode_entry_overlay<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'
 /// editor's bottom edge. It holds the footnote's text as typed so far
 /// and the key hints; Enter commits the reference + definition, Esc
 /// cancels.
-fn footnote_entry_overlay<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+fn footnote_entry_overlay<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let definition = app.footnote_input.as_deref().unwrap_or("");
     let mut col = column::Column::new()
         .spacing(2)

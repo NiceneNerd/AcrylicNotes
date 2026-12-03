@@ -1,11 +1,11 @@
 //! Sidebar and overlay components.
 //!
 //! Each component is a pure function of the shared view models plus native
-//! handles: `search_panel` reads `vault_app::search::SearchSession`
+//! handles: `search_panel` reads `acrylic_app::search::SearchSession`
 //! (shared state), `tags_panel`/`links_panel` read
-//! `vault_app::navigation::{tag_counts, tag_notes, sorted_backlinks}`,
-//! `outline_panel` reads `tab.outline` (`vault_app::navigation::OutlineEntry`),
-//! and `switcher_overlay` reads `vault_app::navigation::QuickSwitcher`.
+//! `acrylic_app::navigation::{tag_counts, tag_notes, sorted_backlinks}`,
+//! `outline_panel` reads `tab.outline` (`acrylic_app::navigation::OutlineEntry`),
+//! and `switcher_overlay` reads `acrylic_app::navigation::QuickSwitcher`.
 //! Every interactive element routes through [`crate::app::Message`]; no
 //! component mutates state directly (restructure plan p7:
 //! "thin each view module until it reads view models and emits commands").
@@ -15,10 +15,10 @@ use cosmic::widget::{button, column, container, row, text, text_input};
 use cosmic::{widget, Element};
 
 use crate::app::{
-    parent_of as app_parent_of, title_of as app_title_of, Message, Palette, VaultNotes,
+    parent_of as app_parent_of, title_of as app_title_of, AcrylicNotes, Message, Palette,
     SWITCHER_INPUT,
 };
-use vault_app::navigation::{sorted_backlinks, tag_counts, tag_notes};
+use acrylic_app::navigation::{sorted_backlinks, tag_counts, tag_notes};
 
 /// Trim a matched line for the hit list.
 fn snippet(line: &str) -> String {
@@ -49,7 +49,7 @@ fn panel_hint(message: &str, palette: Palette) -> Element<'static, Message> {
 /// Vault-wide text search panel: input + button, hit list with title/path and
 /// a 64-char snippet. The query/hits live in shared state; the panel only
 /// renders and routes to `Message`.
-pub fn search_panel<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+pub fn search_panel<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let mut col = column::Column::new()
         .spacing(6)
         .padding(8)
@@ -88,7 +88,7 @@ pub fn search_panel<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Me
 }
 
 /// Tag index: all tags with note counts, or the notes of the selected tag.
-pub fn tags_panel<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+pub fn tags_panel<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let Some(vault) = app.vault.as_ref() else {
         return panel_hint("No vault open.", palette);
     };
@@ -133,8 +133,8 @@ pub fn tags_panel<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Mess
 }
 
 /// Backlinks of the active note (nearest-first resolution already done by
-/// vault-core's index).
-pub fn links_panel<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+/// acrylic-core's index).
+pub fn links_panel<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let Some(vault) = app.vault.as_ref() else {
         return panel_hint("No vault open.", palette);
     };
@@ -162,7 +162,7 @@ pub fn links_panel<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Mes
 }
 
 /// Headings of the active note; a click scrolls the reading view to it.
-pub fn outline_panel<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+pub fn outline_panel<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let Some(idx) = app.active_idx() else {
         return panel_hint("Open a note to see its outline.", palette);
     };
@@ -195,7 +195,7 @@ pub fn outline_panel<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, M
 
 /// Modal fuzzy-file-finder overlay (Ctrl+P). Keys are routed in `update` via
 /// the global keyboard subscription; Enter activates, arrows move, Esc closes.
-pub fn switcher_overlay<'a>(app: &'a VaultNotes, palette: Palette) -> Element<'a, Message> {
+pub fn switcher_overlay<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> {
     let mut col = column::Column::new().spacing(6).width(Length::Fill);
     col = col.push(
         text_input("Jump to note…", &app.switcher.query)

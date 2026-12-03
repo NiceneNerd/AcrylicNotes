@@ -51,6 +51,6 @@ jobs:
           targets: x86_64-pc-windows-gnu
       - run: |
           cargo check --tests --target x86_64-pc-windows-gnu \
-            -p vault-core -p vault-md -p vault-app -p vault-platform
+            -p acrylic-core -p acrylic-md -p acrylic-app -p acrylic-platform
 
 

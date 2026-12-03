@@ -30,22 +30,22 @@ A lightweight replacement for Obsidian:
 
 Three layers; only the last depends on a GUI toolkit.
 
-1. `vault-core` (UI-free): vault scan, file watching, in-memory index, link
+1. `acrylic-core` (UI-free): vault scan, file watching, in-memory index, link
    resolution, frontmatter handling, safe file writes.
-2. `vault-md`: comrak parse plus an Obsidian-extension pass, lowered into an
+2. `acrylic-md`: comrak parse plus an Obsidian-extension pass, lowered into an
    own IR (`ir.rs`). The IR is the contract between frontends: an IR-to-HTML
    renderer (web) and an IR-to-widgets renderer (GUI).
 3. Frontends: `app` (libcosmic GUI), `serve` (axum, server-rendered HTML,
-   no JS). Glass lives in a small `vault-glass` crate behind a trait.
+   no JS). Glass lives in a small `acrylic-glass` crate behind a trait.
 
 Target workspace layout:
 
 ```
-vault-core/   scan, watch, index, resolve, frontmatter, atomic writes, CLI
-vault-md/     ir.rs, inline.rs (extract/lower), ast lowering, html renderer
-vault-glass/  trait Backdrop + per-platform impls
+acrylic-core/   scan, watch, index, resolve, frontmatter, atomic writes, CLI
+acrylic-md/     ir.rs, inline.rs (extract/lower), ast lowering, html renderer
+acrylic-glass/  trait Backdrop + per-platform impls
 app/          libcosmic GUI (Linux and Windows)
-vault-web/    axum read-only web server (server-rendered HTML, no JS)
+acrylic-web/    axum read-only web server (server-rendered HTML, no JS)
 ```
 
 Key principles (do not violate):
@@ -64,6 +64,10 @@ Key principles (do not violate):
   complicates blur compositing.
 
 ## 3. What exists in this zip
+
+(Historical: this section describes the original single-crate layout, before the
+workspace restructure. Crate names have been updated to their current `acrylic-*`
+forms; the milestone structure below still applies.)
 
 `acrylic-notes/` (std + comrak 0.29.0 only; 10 unit tests pass):
 
@@ -135,7 +139,7 @@ re-run everything (see M2).
 ### 4.3 Known gaps in the current code (confirmed by `examples/gaps.rs`)
 
 RESOLVED in M2/M3 — the list below is kept for reference; every item was
-closed and is now covered by a test. `cargo run -p vault-md --example gaps`
+closed and is now covered by a test. `cargo run -p acrylic-md --example gaps`
 prints the five cases and asserts that none of them extracts a token.
 
 `extract()` used to turn a wikilink into a token in each of these cases:
@@ -191,10 +195,10 @@ screenshots or notes per OS; any OS you could not test is listed explicitly
 as untested (CI or a VM is fine). Record whether libcosmic is viable off
 Linux. If NOT, fall back to plain iced + winit and keep the rest of the plan.
 
-### M1. Workspace restructure and `vault-core`
+### M1. Workspace restructure and `acrylic-core`
 
 - Convert to the workspace layout in section 2; move `resolve` to
-  `vault-core`, `ir`/`inline` to `vault-md`. Tests stay green.
+  `acrylic-core`, `ir`/`inline` to `acrylic-md`. Tests stay green.
 - `split_frontmatter(src) -> (Option<raw>, body)`: starts at byte 0 with
   `---`, closes with `---` or `...` on its own line; handle BOM and CRLF.
   Parse a copy with a maintained YAML crate (serde_yaml is archived; verify
@@ -208,8 +212,8 @@ Linux. If NOT, fall back to plain iced + winit and keep the rest of the plan.
   debounce that ignores the app's own writes.
 - Safe write path (see section 2) with unit tests, including a test that an
   unedited frontmatter block is byte-identical after a body edit.
-- CLI: `vault index <dir>`, `vault resolve <dir> <from> <target>`,
-  `vault backlinks <dir> <note>`.
+- CLI: `acrylic index <dir>`, `acrylic resolve <dir> <from> <target>`,
+  `acrylic backlinks <dir> <note>`.
 
 Acceptance: CLI works on a real vault (user will supply one; until then
 generate a synthetic vault in tests); fix all section 4.3 definite gaps.
@@ -245,7 +249,7 @@ Update the resolver tie-break and alias behavior accordingly.
 
 ### M4. GUI (libcosmic, or iced if M0 says so)
 
-Elm-style `Message/update/view`; all logic calls `vault-core`/`vault-md`.
+Elm-style `Message/update/view`; all logic calls `acrylic-core`/`acrylic-md`.
 
 1. v1 shell: file tree, tabs, source-mode editor (iced `text_editor` with
    Markdown highlighting), reading-view pane rendered from the IR (compose
@@ -257,7 +261,7 @@ Elm-style `Message/update/view`; all logic calls `vault-core`/`vault-md`.
    outline, tag list, vault-wide search.
 3. Journaling: daily note creation honoring `.obsidian/daily-notes.json`
    (date format, folder, template) if present.
-4. Glass applied through `vault-glass` to chrome only.
+4. Glass applied through `acrylic-glass` to chrome only.
 5. Autosave via the safe write path; external-change reload prompt.
 
 ### M5. Read-only web server
@@ -288,7 +292,7 @@ CommonMark/GFM.
 
 - Test-first and evidence-first: every behavior claim needs a test or a
   command output. Label anything else as an assumption in `COMPAT.md`.
-- Keep `vault-core` and `vault-md` free of GUI dependencies.
+- Keep `acrylic-core` and `acrylic-md` free of GUI dependencies.
 - Run `cargo fmt`, `cargo clippy -- -D warnings`, and `cargo test` before
   reporting a milestone done.
 - Library APIs here move fast (libcosmic, iced fork, comrak). Re-check

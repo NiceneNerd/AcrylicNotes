@@ -2,16 +2,16 @@
 name = "app"
 version = "0.1.0"
 edition = "2021"
-description = "Vault Notes — libcosmic GUI (M4)"
+description = "Acrylic Notes — libcosmic GUI (M4)"
 
 [dependencies]
-vault-core = { path = "../vault-core" }
-vault-md = { path = "../vault-md" }
-vault-app = { path = "../crates/vault-app" }
-vault-platform = { path = "../crates/vault-platform" }
-vault-platform-linux = { path = "../crates/vault-platform-linux" }
+acrylic-core = { path = "../acrylic-core" }
+acrylic-md = { path = "../acrylic-md" }
+acrylic-app = { path = "../crates/acrylic-app" }
+acrylic-platform = { path = "../crates/acrylic-platform" }
+acrylic-platform-linux = { path = "../crates/acrylic-platform-linux" }
 # Used from M4c on (glass backdrop); kept listed so the dependency stays honest.
-vault-glass = { path = "../vault-glass" }
+acrylic-glass = { path = "../acrylic-glass" }
 dirs = "6.0"
 chrono = "0.4"
 # Same version cosmic-theme uses (0.7.7 in the lock) — for Srgba conversions.

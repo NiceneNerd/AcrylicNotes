@@ -1,8 +1,8 @@
 //! Glass backdrop integration (M4c).
 //!
 //! The platform decides what backdrop it can offer; the appearance
-//! service (`vault-platform` trait, Linux adapter delegates to the
-//! `vault-glass` Wayland probe) reports its preference, and this module
+//! service (`acrylic-platform` trait, Linux adapter delegates to the
+//! `acrylic-glass` Wayland probe) reports its preference, and this module
 //! turns the answer into a libcosmic request. On Linux the compositor
 //! owns the blur, so "applying" it means asking the toolkit
 //! (`Action::BlurEnabled` → `iced::window::enable_blur`, the Wayland
@@ -12,8 +12,8 @@
 //! setting); a compositor without support simply shows the translucent
 //! surfaces unblurred, never an error.
 
-use vault_glass::GlassStyle;
-use vault_platform::Backdrop;
+use acrylic_glass::GlassStyle;
+use acrylic_platform::Backdrop;
 
 /// What to request from the platform: the appearance service's preferred
 /// style when glass is enabled, otherwise opaque.

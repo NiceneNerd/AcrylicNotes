@@ -12,7 +12,7 @@ code now implements:
 1. **Footnote numbering follows reference order.** `[^b]` referenced before
    `[^a]` is 1 and 2 — not the definition order. Definitions that are never
    referenced take the numbers after the referenced ones, in definition
-   order. (`vault-md/src/html.rs`: `collect_footnote_refs` →
+   order. (`acrylic-md/src/html.rs`: `collect_footnote_refs` →
    `assign_unused_def_numbers`.)
 2. **Tags inside `%%comments%%` are indexed** (they show up in Obsidian's tag
    pane). The indexer therefore counts them; the renderer still drops the
@@ -54,7 +54,7 @@ Previously confirmed (M2):
 - **`](#anchor)` destinations are not tags.** The 114 `](#footnote-N)` /
   `](#fmN)` markdown-link destinations in the vault do not appear in the
   Obsidian tag pane. Link destinations and HTML attribute values are blanked
-  before tag scanning; `vault index` lists exactly 4 tags for the vault
+  before tag scanning; `acrylic index` lists exactly 4 tags for the vault
   (Immortality, Honor, kobo — all real; `import` is a Typst `#import` in
   prose that Obsidian's own rules also index).
 - **`strictLineBreaks: true`** is set in this vault's `.obsidian/app.json`
@@ -112,14 +112,14 @@ Previously confirmed (M2):
 - **HANDOFF 4.3 extraction gaps** — escaped `\[[x]]`, `$a[[b]]c$` and raw
   HTML blocks each used to become link tokens; all three now extract zero
   tokens (confirmed against Obsidian and enforced by unit tests plus the
-  `vault-md --example gaps` smoke test).
+  `acrylic-md --example gaps` smoke test).
 
 ## Windows / macOS status (M0-M2)
 
 - **Windows:** cross-compiled with [`cross`](https://github.com/cross-rs/cross)
   (Docker container, `:main` windows-gnu image — the 0.2.5 default image's
-  binutils rejects modern rustc `.drectve` directives). **71 vault-core +
-  vault-md tests, including the golden suite, run and PASS under Wine in the
+  binutils rejects modern rustc `.drectve` directives). **71 acrylic-core +
+  acrylic-md tests, including the golden suite, run and PASS under Wine in the
   container** (2026-10-31). Caveat: Wine is not real Windows.
   libcosmic itself does not compile for Windows yet — fails in upstream
   `accesskit_winit` (E0782, pre-2021 `&Trait` argument syntax) on both the
@@ -133,7 +133,7 @@ Previously confirmed (M2):
 
 ## GUI reading view (M4a)
 
-The libcosmic reading view renders `vault-md`'s IR directly into widgets
+The libcosmic reading view renders `acrylic-md`'s IR directly into widgets
 (iced `rich_text` spans), not HTML. Choices where a widget tree cannot
 express what HTML does — all honest approximations, revisitable later:
 
@@ -182,7 +182,7 @@ switcher, with the behaviors and limits decided for M4:
   uppercase makes it case-sensitive; a query that is not a valid regex
   falls back to a literal (escaped) match. Scope is `.md` notes only,
   hidden entries (`.obsidian/`) skipped, ignore files not honored — the
-  same scan surface as vault-core's index. Runs off the UI thread on
+  same scan surface as acrylic-core's index. Runs off the UI thread on
   submit (Enter or the Search button), capped at 200 hits. Opening a hit
   opens the note and scrolls the reading view to the first block whose
   plain text contains the query.
@@ -220,7 +220,7 @@ switcher, with the behaviors and limits decided for M4:
 - **Known fmt-gate note:** libcosmic + iced now come from git repos pinned in
   `app/Cargo.toml` instead of a local checkout, so there is no external
   checkout on disk for `cargo fmt` to rewrite. The gate uses
-  `cargo fmt -p vault-glass -p vault-core -p vault-md -p app` to keep
+  `cargo fmt -p acrylic-glass -p acrylic-core -p acrylic-md -p app` to keep
   formatting limited to our own crates (`cargo fmt --all -- --check` stays
   green).
 
@@ -246,7 +246,7 @@ manipulation, per the M4c plan and user decisions:
   write and raises the conflict banner instead of clobbering. Clean
   tabs never re-save. Closing a tab (Ctrl+W or the tab's ✕) saves
   unsaved edits first; a refused save keeps the tab open.
-- **Glass**: at startup `vault-glass` probes the platform (`platform::native()`);
+- **Glass**: at startup `acrylic-glass` probes the platform (`platform::native()`);
   when glass is enabled and the session can blur (Wayland), the app sends
   libcosmic `Action::BlurEnabled` → `iced::window::enable_blur`
   (`ext-background-effect-v1`). Whether blur is visible remains up to the
@@ -285,8 +285,8 @@ manipulation, per the M4c plan and user decisions:
     deleted paths close; folder renames remap tab paths and collapse
     state.
 - **Tests** grew to 150: daily-note settings/translation/template/path
-  and creation (vault-core), folder/rename/delete/trash semantics
-  (vault-core), tree edit targets + empty-folder materialization (app),
+  and creation (acrylic-core), folder/rename/delete/trash semantics
+  (acrylic-core), tree edit targets + empty-folder materialization (app),
   autosave decision + settings serde defaults (app), glass plan (app).
 
 - **Theme toggle and blur** (fix): switching dark/light loads the user's
@@ -299,12 +299,12 @@ manipulation, per the M4c plan and user decisions:
 
 ## Read-only web server (M5)
 
-New `vault-web` crate: axum, same core and IR as everything else,
+New `acrylic-web` crate: axum, same core and IR as everything else,
 server-rendered HTML, no JavaScript. Added to the workspace's
 default-members, so plain `cargo fmt`/`clippy`/`test` cover it (fmt gate
-now `-p vault-glass -p vault-core -p vault-md -p app -p vault-web`).
+now `-p acrylic-glass -p acrylic-core -p acrylic-md -p app -p acrylic-web`).
 
-- **Run**: `vault-web [VAULT_PATH] [--port N] [--bind ADDR] [--token T]
+- **Run**: `acrylic-web [VAULT_PATH] [--port N] [--bind ADDR] [--token T]
   [--no-auth]`. The vault defaults to the GUI's last-used vault
   (same settings.json). Binds `127.0.0.1:8177` by default.
 - **Routes**: `/` (index: notes grouped by folder + tag list),
@@ -312,11 +312,11 @@ now `-p vault-glass -p vault-core -p vault-md -p app -p vault-web`).
   work), `/search?q=` (literal ripgrep, 200-hit cap), `/files/{*path}`
   (attachments, guessed MIME). Non-notes under `/n/` redirect to
   `/files/`.
-- **Search moved to vault-core** (`vault_core::search`): the literal
+- **Search moved to acrylic-core** (`acrylic_core::search`): the literal
   ripgrep module lifted out of the app so GUI and server share one
   implementation; grep/ignore/regex deps moved with it. No content
   index, per the M4 decision.
-- **Link routing** (vault-md `RenderOptions` web mode): `note_base`/
+- **Link routing** (acrylic-md `RenderOptions` web mode): `note_base`/
   `file_base`/`tag_base` prefixes — resolved wikilinks → `/n/…`, media
   embeds and resolvable relative markdown images → `/files/…`,
   relative markdown links to notes → `/n/…`, tags → `/tag/…`.
@@ -342,7 +342,7 @@ now `-p vault-glass -p vault-core -p vault-md -p app -p vault-web`).
   changes to note bodies ARE picked up live for rendering
   (`note_source` reads from disk), but the link index is the startup
   snapshot.
-- **Tests** (29 in vault-web): CLI parsing, the confinement unit tests,
+- **Tests** (29 in acrylic-web): CLI parsing, the confinement unit tests,
   and 17 integration tests through the real router — including the
   traversal suite (`..`, encoded, double-encoded, dotfiles, symlinked
   file + directory escapes) and auth/headers. Plus a live curl smoke
@@ -376,7 +376,7 @@ now `-p vault-glass -p vault-core -p vault-md -p app -p vault-web`).
   the end of the page as Obsidian does. This changed the M2 golden
   `03-footnotes.html` deliberately (regenerated with `UPDATE_EXPECT=1`);
   numbering semantics (reference order) are unchanged. New tree module
-  (`vault-web/src/tree.rs`) is pure data + pure rendering, unit-tested.
+  (`acrylic-web/src/tree.rs`) is pure data + pure rendering, unit-tested.
 
 - **Light/dark theme switcher** (user-requested): pure HTML/CSS, no JS.
   The choice lives in a cookie `vault_theme=light|dark|auto` (Path=/,
@@ -474,7 +474,7 @@ All chord changes below supersede the M4c follow-up section above.
   route there); footnotes move from Ctrl+Shift+F to **Ctrl+Alt+F**.
   Ctrl+P / Ctrl+S / Ctrl+D / Ctrl+W are unchanged.
 - **Window title**: the desktop window title (task switcher) is now
-  `note — vault`, the vault name alone, or `Vault Notes` — synced on
+  `note — vault`, the vault name alone, or `Acrylic Notes` — synced on
   vault open and tab open/close/switch (`core.set_title` was never
   called before, so the title showed "unknown").
 - **Reading pane padding** actually pads now: iced 0.14
@@ -640,7 +640,7 @@ All chord changes below supersede the M4c follow-up section above.
   vault-relatively, so rewriting them would be speculative.
 - Rewriting touches only the note part of each target — `#headings`,
   `|aliases` and `^block refs` survive — via a span-preserving scan in
-  vault-md (`link_spans`/`rewrite_link_targets`) that skips
+  acrylic-md (`link_spans`/`rewrite_link_targets`) that skips
   frontmatter, code, math and raw HTML exactly like the renderer's
   extraction. Byte offsets are exact across multibyte text.
 - Each referrer is re-scanned at confirm time against a snapshot of
