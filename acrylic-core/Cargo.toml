@@ -3,6 +3,8 @@ name = "acrylic-core"
 version = "0.1.0"
 edition = "2021"
 description = "UI-free vault: scan, index, resolve, frontmatter, atomic writes"
+license.workspace = true
+repository.workspace = true
 
 [dependencies]
 notify = { version = "8.2", default-features = true }

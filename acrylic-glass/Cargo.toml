@@ -3,6 +3,8 @@ name = "acrylic-glass"
 version = "0.1.0"
 edition = "2021"
 description = "One trait for putting a real backdrop (frosted glass, Mica, Acrylic, vibrancy) behind a window"
+license.workspace = true
+repository.workspace = true
 
 [dependencies]
 raw-window-handle = "0.6"

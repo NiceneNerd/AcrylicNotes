@@ -3,6 +3,8 @@ name = "acrylic-platform"
 version = "0.1.0"
 edition = "2021"
 description = "GUI-free platform service contracts: traits and domain-safe DTOs"
+license.workspace = true
+repository.workspace = true
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }

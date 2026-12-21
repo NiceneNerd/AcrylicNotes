@@ -3,6 +3,8 @@ name = "xtask"
 version = "0.1.0"
 edition = "2021"
 description = "Workspace maintenance xtask: shared-crate checks, Windows cross-target checks, parity report."
+license.workspace = true
+repository.workspace = true
 
 # No runtime dependencies: the xtask dispatches to `cargo` via
 # std::process::Command so it builds and runs offline without pulling crates
@@ -10,3 +12,6 @@ description = "Workspace maintenance xtask: shared-crate checks, Windows cross-t
 [[bin]]
 name = "xtask"
 path = "src/main.rs"
+
+[package.metadata.dist]
+dist = false

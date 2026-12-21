@@ -3,6 +3,8 @@ name = "acrylic-md"
 version = "0.1.0"
 edition = "2021"
 description = "Markdown pipeline: comrak parse + Obsidian extensions -> IR -> HTML/widgets"
+license.workspace = true
+repository.workspace = true
 
 [dependencies]
 # comrak 0.59: extension gates are selected per-parse via Options; the cargo
