@@ -54,7 +54,7 @@ Previously confirmed (M2):
 - **`](#anchor)` destinations are not tags.** The 114 `](#footnote-N)` /
   `](#fmN)` markdown-link destinations in the vault do not appear in the
   Obsidian tag pane. Link destinations and HTML attribute values are blanked
-  before tag scanning; `acrylic index` lists exactly 4 tags for the vault
+  before tag scanning; `acrylic-cli index` lists exactly 4 tags for the vault
   (Immortality, Honor, kobo — all real; `import` is a Typst `#import` in
   prose that Obsidian's own rules also index).
 - **`strictLineBreaks: true`** is set in this vault's `.obsidian/app.json`
@@ -304,8 +304,8 @@ manipulation, per the M4c plan and user decisions:
     state.
 - **Tests** grew to 150: daily-note settings/translation/template/path
   and creation (acrylic-core), folder/rename/delete/trash semantics
-  (acrylic-core), tree edit targets + empty-folder materialization (app),
-  autosave decision + settings serde defaults (app), glass plan (app).
+  (acrylic-core), tree edit targets + empty-folder materialization (acrylic),
+  autosave decision + settings serde defaults (acrylic), glass plan (acrylic).
 
 - **Theme toggle and blur** (fix): switching dark/light loads the user's
   *system* theme configs (`cosmic::theme::system_dark()`/`system_light()`),
