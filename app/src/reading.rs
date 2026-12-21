@@ -563,7 +563,7 @@ pub(crate) fn render_block<'a>(
             render_callout(kind, *fold, title, body, id, ctx, depth, stack, fold_id)
         }
         Block::Code { text: code, .. } => container(
-            scrollable::scrollable(
+            scrollable(
                 text(code.trim_end().to_string())
                     .font(cosmic::font::mono())
                     .size(ctx.size)

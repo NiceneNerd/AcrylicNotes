@@ -32,12 +32,13 @@ Three layers; only the last depends on a GUI toolkit:
 | `acrylic-glass` | Backdrop trait + per-OS impls. |
 | `acrylic-core` | UI-free vault. |
 | `acrylic-md` | Markdown pipeline. |
-| `app` | libcosmic GUI (network/git deps; Linux and Windows). |
+| `app` | libcosmic GUI (libcosmic from the NiceneNerd fork; Linux and Windows). |
 | `acrylic-web` | Read-only web server. |
 | `xtask` | Maintenance tasks. |
 
-`default-members` excludes `app` (libcosmic/iced git deps), so plain `cargo` commands
-build/test the UI-free layers only. Use `--workspace` where network/git deps are available.
+`default-members` excludes `app` (the GUI; libcosmic and iced come from the
+NiceneNerd git forks), so plain `cargo` commands build/test the UI-free layers
+only. Use `--workspace` for the whole tree.
 
 Other top-level: `docs/`, `tests/fixtures/` (shared mini-vaults), `feature-split-test/`,
 `.cargo/config.toml`, `Cross.toml`, `COMPAT.md`, `HANDOFF.md`.
@@ -62,7 +63,9 @@ Other top-level: `docs/`, `tests/fixtures/` (shared mini-vaults), `feature-split
 
 Toolchain: Rust 1.100 (no rust-toolchain pin checked in; CI uses `dtolnay/rust-toolchain@stable`).
 
-- Format: `cargo fmt --all -- --check` (CI). The historical gate uses a subset:
+- Format: `cargo fmt --all -- --check` (CI). libcosmic and iced are git
+  dependencies, so `cargo fmt --all` only formats this workspace (keep fork
+  edits rustfmt-clean in the forks). The historical gate uses a subset:
   `cargo fmt -p acrylic-glass -p acrylic-core -p acrylic-md -p app -p acrylic-web`.
 - Clippy: `cargo clippy --workspace -- -D warnings`
   (cross-target: `cargo clippy --target x86_64-pc-windows-gnu -p acrylic-core -p acrylic-md -p acrylic-app -p acrylic-platform --tests -- -D warnings`).
@@ -91,12 +94,19 @@ Windows cross tooling: `cross` (Docker, `:main` windows-gnu image) or local ming
 - Linux: libcosmic with `wayland` feature; glass via Wayland `ext-background-effect-v1`
   (compositor-dependent; X11 probes Opaque).
 - Windows: the same libcosmic app builds with `winit` and `accesskit` dropped;
-  `window-vibrancy` Mica/Acrylic/blur; requires Windows 11 for glass.
+  Mica/Acrylic via the libcosmic fork's backdrop layer (DWM material + DX12
+  DirectComposition transparent surface); requires Windows 11 for glass.
 - macOS: untested (no machine/SDK).
-- libcosmic pinned commit `95236a944bfd51c63a2fc65fe50a592c47168d40` (2026-10-27);
-  vendors iced (pinned submodule). Per-target feature selection: `wayland` on Linux,
-  `winit` elsewhere.
-- Image decoding: vendored iced built with `image-without-codecs`; remote images are text
+- libcosmic comes from the `NiceneNerd/libcosmic` fork, branch `acrylicnotes`
+  (upstream `pop-os/libcosmic` master plus the Windows-only backdrop and
+  overlay patches). Its iced crates come from `NiceneNerd/iced`, branch
+  `acrylicnotes` (upstream `pop-os/iced` master plus the iced_wgpu transparency
+  patch). Scheduled sync workflows in both forks merge upstream `master` only
+  when the merge is clean and the Linux + Windows build checks pass, then push
+  `acrylicnotes`. `Cargo.lock` pins the commits; refresh on purpose with
+  `cargo update -p libcosmic -p iced` and re-test.
+  Per-target feature selection: `wayland` on Linux, `winit` elsewhere.
+- Image decoding: iced is built with `image-without-codecs`; remote images are text
   placeholders; local raster read from disk with a per-path `Handle` cache.
 - Key versions: Rust 1.100, comrak 0.59, axum 0.8, nucleo 0.5.
 

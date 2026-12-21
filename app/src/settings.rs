@@ -10,7 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub use acrylic_app::settings::{
-    clamp_font_size, AppSettings, LinkPathFormat, PaneMode, ReadingMargin, ThemeChoice, TreeSort,
+    clamp_font_size, clamp_glass_overlay_alpha, AppSettings, GlassMaterial, LinkPathFormat,
+    PaneMode, ReadingMargin, ThemeChoice, TreeSort,
 };
 
 /// `$XDG_CONFIG_HOME/acrylic-notes/settings.json`.
@@ -90,6 +91,8 @@ mod tests {
             last_vault: Some(PathBuf::from("/home/nn/Notes")),
             theme: ThemeChoice::Dark,
             glass_enabled: true,
+            glass_material: GlassMaterial::Acrylic,
+            glass_overlay_alpha: 65,
             hide_md_extension: true,
             scroll_sync: false,
             auto_pair: false,
@@ -127,6 +130,11 @@ mod tests {
         assert_eq!(loaded.last_vault, Some(PathBuf::from("/notes")));
         assert_eq!(loaded.theme, ThemeChoice::System);
         assert!(loaded.glass_enabled);
+        assert_eq!(loaded.glass_material, GlassMaterial::Mica);
+        assert_eq!(
+            loaded.glass_overlay_alpha,
+            acrylic_app::settings::DEFAULT_GLASS_OVERLAY_ALPHA
+        );
         // The `.md`-hiding default applies to files that predate the field.
         assert!(loaded.hide_md_extension);
         // Scroll sync defaults on for files that predate the field.

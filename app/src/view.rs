@@ -306,7 +306,7 @@ fn sidebar<'a>(app: &'a AcrylicNotes, palette: Palette) -> Element<'a, Message> 
         SidePanel::Outline => panels::outline_panel(app, palette),
     };
     col = col.push(
-        scrollable::scrollable(body)
+        scrollable(body)
             .id(Id::new(crate::drag::SCROLL_ID))
             .width(Length::Fill)
             .height(Length::Fill),
@@ -1689,6 +1689,63 @@ pub fn settings_view<'a>(app: &'a AcrylicNotes) -> Element<'a, Message> {
             Message::SettingsHideMdExt(!app.hide_md_extension),
         ));
 
+    #[cfg(target_os = "windows")]
+    let view = {
+        let materials: Vec<(&'static str, Message)> = crate::settings::GlassMaterial::ALL
+            .iter()
+            .map(|material| (material.label(), Message::SettingsGlassMaterial(*material)))
+            .collect();
+        let view = view
+            .add(toggle(
+                "Glass effects",
+                app.glass_enabled,
+                Message::SettingsGlass(!app.glass_enabled),
+            ))
+            .add(settings::item(
+                "Material",
+                choice(app.glass_material.label(), &materials),
+            ))
+            // Fixed-width value keeps the two buttons in place as the
+            // number changes (100 % is wider than 50 %). The stepper is
+            // disabled while glass effects are off.
+            .add(settings::item(
+                "Overlay opacity",
+                row::Row::new()
+                    .spacing(8)
+                    .align_y(alignment::Vertical::Center)
+                    .push(
+                        button::text("−").on_press_maybe(
+                            app.glass_enabled
+                                .then_some(Message::SettingsGlassOverlayDelta(-5)),
+                        ),
+                    )
+                    .push(
+                        text(format!("{} %", app.glass_overlay_alpha))
+                            .size(14)
+                            .width(Length::Fixed(44.0))
+                            .align_x(alignment::Horizontal::Center),
+                    )
+                    .push(
+                        button::text("+").on_press_maybe(
+                            app.glass_enabled
+                                .then_some(Message::SettingsGlassOverlayDelta(5)),
+                        ),
+                    ),
+            ))
+            .add(
+                text(
+                    "Theme background drawn over the glass. \
+                     Higher values give better text contrast.",
+                )
+                .size(12),
+            );
+        if app.backdrop_refused {
+            view.add(text("Windows refused this material. The window stays opaque.").size(12))
+        } else {
+            view
+        }
+    };
+
     let files = settings::section().title("Files & saving");
     let mut files = files
         .add(stepper(
@@ -1752,7 +1809,7 @@ pub fn settings_view<'a>(app: &'a AcrylicNotes) -> Element<'a, Message> {
         }
     }
 
-    scrollable::scrollable(
+    scrollable(
         container(
             column::Column::new()
                 .spacing(16)

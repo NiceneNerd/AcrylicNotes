@@ -461,6 +461,16 @@ pub enum Message {
     /// Set the window icon (fired once at startup from init).
     SetWindowIcon(Icon),
     SettingsTheme(settings::ThemeChoice),
+    /// Turn Windows glass on or off (persisted).
+    #[cfg(target_os = "windows")]
+    SettingsGlass(bool),
+    /// Choose the Windows backdrop material (persisted).
+    #[cfg(target_os = "windows")]
+    SettingsGlassMaterial(settings::GlassMaterial),
+    /// Nudge the Windows glass overlay opacity in percentage points
+    /// (clamped 0..=100).
+    #[cfg(target_os = "windows")]
+    SettingsGlassOverlayDelta(i32),
     SettingsDefaultPane(PaneMode),
     SettingsHideMdExt(bool),
     /// Nudge the autosave delay in seconds (clamped 1..=60).
@@ -607,6 +617,17 @@ pub struct AcrylicNotes {
     pub last_edit: Option<std::time::Instant>,
     /// The backdrop style the platform offered at startup (glass).
     pub glass_style: acrylic_glass::GlassStyle,
+    /// Whether glass effects are requested (persisted).
+    pub glass_enabled: bool,
+    /// Windows backdrop material choice (persisted; ignored on Linux).
+    pub glass_material: settings::GlassMaterial,
+    /// Opacity percentage (0-100) of the theme background drawn over the
+    /// Windows glass backdrop (persisted; 0 = pure backdrop, 100 = opaque).
+    pub glass_overlay_alpha: u8,
+    /// Windows only: DWM refused the requested material, so the window stays
+    /// opaque. Cleared the next time DWM accepts a material or glass is off.
+    #[cfg(target_os = "windows")]
+    pub backdrop_refused: bool,
     /// The theme choice the user made (persisted; `System` follows desktop).
     pub theme: settings::ThemeChoice,
     /// Hide the `.md` extension on note rows in the file tree.
@@ -1514,6 +1535,18 @@ fn theme_task(choice: settings::ThemeChoice) -> Task<Message> {
 }
 
 impl AcrylicNotes {
+    /// Recompute the backdrop request and ask libcosmic to apply it now.
+    #[cfg(target_os = "windows")]
+    fn refresh_glass(&mut self) -> Task<Message> {
+        self.glass_style = crate::glass::plan(
+            self.glass_enabled,
+            self.appearance.preferred_backdrop(),
+            self.glass_material,
+        );
+        self.backdrop_refused = false;
+        Task::done(cosmic::Action::Cosmic(cosmic::app::Action::BackdropRefresh))
+    }
+
     /// Open (or switch to) a vault; persists it as the last-used one.
     fn open_vault(&mut self, path: PathBuf) -> Task<Message> {
         match Vault::open(&path) {
@@ -1602,11 +1635,19 @@ impl AcrylicNotes {
     /// Must go through the `Application::set_window_title` trait method so
     /// the title reaches the xdg-toplevel (and thus the app switcher).
     /// `core.set_title` is a no-op in this libcosmic build.
+    ///
+    /// Linux enables libcosmic's `wayland` feature, which implies
+    /// `multi-window`; that variant of the trait method takes the target
+    /// window id. The non-Linux build has no `multi-window`, so the method
+    /// takes only the title (and applies it to the main window).
     fn sync_window_title(&mut self) -> Task<Message> {
         let title = self.window_title();
         self.core.set_header_title(title.clone());
         match self.core.main_window_id() {
+            #[cfg(target_os = "linux")]
             Some(id) => self.set_window_title(title, id),
+            #[cfg(not(target_os = "linux"))]
+            Some(_) => self.set_window_title(title),
             None => Task::none(),
         }
     }
@@ -3699,6 +3740,37 @@ impl cosmic::Application for AcrylicNotes {
         &mut self.core
     }
 
+    /// The Windows backdrop material for the main window (Mica/Acrylic).
+    #[cfg(target_os = "windows")]
+    fn backdrop_material(&self, _id: WindowId) -> Option<cosmic::backdrop::Material> {
+        use cosmic::backdrop::Material;
+        Some(match self.glass_style {
+            acrylic_glass::GlassStyle::Mica => Material::Mica,
+            acrylic_glass::GlassStyle::Acrylic | acrylic_glass::GlassStyle::Blur => {
+                Material::Acrylic
+            }
+            _ => Material::None,
+        })
+    }
+
+    /// Opacity of the theme background drawn over the material, from the
+    /// user's overlay setting (0 = only the material, 1 = opaque).
+    #[cfg(target_os = "windows")]
+    fn backdrop_overlay_alpha(&self) -> f32 {
+        f32::from(settings::clamp_glass_overlay_alpha(i32::from(
+            self.glass_overlay_alpha,
+        ))) / 100.0
+    }
+
+    /// Remember whether DWM accepted the requested material so Settings can
+    /// tell the user when the window had to fall back to opaque.
+    #[cfg(target_os = "windows")]
+    fn backdrop_applied(&mut self, _id: WindowId, applied: bool) -> Task<Message> {
+        let wanted = self.glass_style != acrylic_glass::GlassStyle::Opaque;
+        self.backdrop_refused = wanted && !applied;
+        Task::none()
+    }
+
     fn init(core: Core, _flags: Self::Flags) -> (Self, Task<Self::Message>) {
         // One settings read feeds every persisted field.
         let persisted = settings::load();
@@ -3740,6 +3812,13 @@ impl cosmic::Application for AcrylicNotes {
             switcher: acrylic_app::navigation::QuickSwitcher::default(),
             last_edit: None,
             glass_style: acrylic_glass::GlassStyle::Opaque,
+            glass_enabled: persisted.glass_enabled,
+            glass_material: persisted.glass_material,
+            glass_overlay_alpha: settings::clamp_glass_overlay_alpha(i32::from(
+                persisted.glass_overlay_alpha,
+            )),
+            #[cfg(target_os = "windows")]
+            backdrop_refused: false,
             theme: settings::ThemeChoice::default(),
             hide_md_extension: persisted.hide_md_extension,
             scroll_sync: persisted.scroll_sync,
@@ -3783,8 +3862,11 @@ impl cosmic::Application for AcrylicNotes {
         // Restore preferences (M4c): theme choice, then the glass request,
         // then the last-used vault (M4 decision 1) when it still exists.
         app.theme = persisted.theme;
-        app.glass_style =
-            crate::glass::plan(persisted.glass_enabled, app.appearance.preferred_backdrop());
+        app.glass_style = crate::glass::plan(
+            app.glass_enabled,
+            app.appearance.preferred_backdrop(),
+            app.glass_material,
+        );
 
         let mut tasks = Vec::new();
         // Set the initial window title via the trait method so it reaches
@@ -4388,7 +4470,7 @@ impl cosmic::Application for AcrylicNotes {
                 self.sync_preview_scroll()
             }
             Message::SettingsToggle => {
-                let open = self.core.window.show_context;
+                let open = self.core.show_context();
                 self.core.set_show_context(!open);
                 Task::none()
             }
@@ -4450,6 +4532,27 @@ impl cosmic::Application for AcrylicNotes {
                 self.theme = choice;
                 persist_setting(|s| s.theme = choice);
                 theme_task(choice)
+            }
+            #[cfg(target_os = "windows")]
+            Message::SettingsGlass(on) => {
+                self.glass_enabled = on;
+                persist_setting(|s| s.glass_enabled = on);
+                self.refresh_glass()
+            }
+            #[cfg(target_os = "windows")]
+            Message::SettingsGlassMaterial(material) => {
+                self.glass_material = material;
+                persist_setting(|s| s.glass_material = material);
+                self.refresh_glass()
+            }
+            #[cfg(target_os = "windows")]
+            Message::SettingsGlassOverlayDelta(delta) => {
+                let alpha = settings::clamp_glass_overlay_alpha(
+                    i32::from(self.glass_overlay_alpha) + delta,
+                );
+                self.glass_overlay_alpha = alpha;
+                persist_setting(|s| s.glass_overlay_alpha = alpha);
+                Task::none()
             }
             Message::SettingsDefaultPane(mode) => {
                 self.default_pane = mode;
@@ -4850,7 +4953,7 @@ impl cosmic::Application for AcrylicNotes {
                         Key::Named(Named::Escape) => self.update(Message::WikiDismiss),
                         _ => Task::none(),
                     }
-                } else if self.core.window.show_context {
+                } else if self.core.show_context() {
                     // Nothing else claimed Esc, so it closes the settings
                     // drawer. (Keys captured by the drawer's own text
                     // inputs never reach this global handler.)
@@ -4923,17 +5026,12 @@ impl cosmic::Application for AcrylicNotes {
         crate::view::view(self)
     }
 
-    /// The settings drawer (Phase G): shown while `show_context` is set,
-    /// toggled by the header's settings button.
-    ///
-    /// This MUST gate on `show_context`: libcosmic's view renders the
-    /// drawer inline whenever this returns `Some`, even with the drawer
-    /// nominally closed, so an unconditional `Some` makes the drawer
-    /// flicker between overlay and inline rendering instead of closing.
-    fn context_drawer(&self) -> Option<cosmic::app::ContextDrawer<'_, Self::Message>> {
-        self.core.window.show_context.then(|| {
-            cosmic::app::context_drawer(crate::view::settings_view(self), Message::SettingsToggle)
-        })
+    /// The settings drawer (Phase G): toggled by the header's settings button
+    /// through `show_context`. libcosmic builds and animates the drawer while
+    /// `show_context` is set (or its slide is in progress) and hides it
+    /// otherwise, so the drawer is always returned here.
+    fn context_drawer(&self) -> cosmic::widget::ContextDrawer<'_, Self::Message> {
+        cosmic::widget::context_drawer(crate::view::settings_view(self), Message::SettingsToggle)
     }
 
     fn header_start(&self) -> Vec<cosmic::Element<'_, Self::Message>> {
@@ -5993,6 +6091,11 @@ mod find_tests {
             switcher: acrylic_app::navigation::QuickSwitcher::default(),
             last_edit: None,
             glass_style: acrylic_glass::GlassStyle::Opaque,
+            glass_enabled: true,
+            glass_material: settings::GlassMaterial::default(),
+            glass_overlay_alpha: acrylic_app::settings::DEFAULT_GLASS_OVERLAY_ALPHA,
+            #[cfg(target_os = "windows")]
+            backdrop_refused: false,
             theme: settings::ThemeChoice::default(),
             hide_md_extension: true,
             scroll_sync: true,
@@ -6424,26 +6527,57 @@ mod context_drawer_tests {
     use cosmic::app::Application as _;
 
     #[test]
-    fn settings_drawer_exists_only_while_shown() {
+    fn settings_drawer_can_be_built_open_or_closed() {
         let mut app = find_tests::test_app_with_tab("");
-        // Closed: no drawer element at all. libcosmic renders the drawer
-        // inline whenever `context_drawer()` returns Some, even with the
-        // drawer nominally closed — so this gate is what makes closing
-        // actually work.
-        assert!(app.context_drawer().is_none());
+        // The app always returns the drawer widget; libcosmic itself shows it
+        // only while `show_context` is set (or its slide is in progress).
+        drop(app.context_drawer());
         app.core.set_show_context(true);
-        assert!(app.context_drawer().is_some());
+        assert!(app.core.show_context());
+        drop(app.context_drawer());
         app.core.set_show_context(false);
-        assert!(app.context_drawer().is_none());
+        assert!(!app.core.show_context());
     }
 
     #[test]
     fn settings_toggle_flips_show_context() {
         let mut app = find_tests::test_app_with_tab("");
         let _ = app.update(Message::SettingsToggle);
-        assert!(app.core.window.show_context);
+        assert!(app.core.show_context());
         let _ = app.update(Message::SettingsToggle);
-        assert!(!app.core.window.show_context);
+        assert!(!app.core.show_context());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn refused_backdrop_is_remembered_for_the_settings_drawer() {
+        let mut app = find_tests::test_app_with_tab("");
+        app.glass_style = acrylic_glass::GlassStyle::Mica;
+        let _ = cosmic::app::Application::backdrop_applied(&mut app, WindowId::RESERVED, false);
+        assert!(app.backdrop_refused);
+        let _ = cosmic::app::Application::backdrop_applied(&mut app, WindowId::RESERVED, true);
+        assert!(!app.backdrop_refused);
+        // Glass turned off accepts `None` as the applied material.
+        app.glass_style = acrylic_glass::GlassStyle::Opaque;
+        let _ = cosmic::app::Application::backdrop_applied(&mut app, WindowId::RESERVED, true);
+        assert!(!app.backdrop_refused);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn glass_overlay_alpha_maps_to_the_window_surface_fraction() {
+        let mut app = find_tests::test_app_with_tab("");
+        app.glass_overlay_alpha = 50;
+        assert!(
+            (cosmic::app::Application::backdrop_overlay_alpha(&app) - 0.5).abs() < f32::EPSILON
+        );
+        app.glass_overlay_alpha = 0;
+        assert_eq!(cosmic::app::Application::backdrop_overlay_alpha(&app), 0.0);
+        app.glass_overlay_alpha = 100;
+        assert_eq!(cosmic::app::Application::backdrop_overlay_alpha(&app), 1.0);
+        // A stale out-of-range value in settings.json is clamped.
+        app.glass_overlay_alpha = 200;
+        assert_eq!(cosmic::app::Application::backdrop_overlay_alpha(&app), 1.0);
     }
 
     #[test]
@@ -6456,14 +6590,14 @@ mod context_drawer_tests {
             Modifiers::empty(),
             Key::Named(Named::Escape),
         ));
-        assert!(!app.core.window.show_context);
+        assert!(!app.core.show_context());
         // With the drawer closed, Esc is a no-op (no re-toggle).
         let _ = app.update(Message::KeyPressed(
             cosmic::iced::event::Status::Ignored,
             Modifiers::empty(),
             Key::Named(Named::Escape),
         ));
-        assert!(!app.core.window.show_context);
+        assert!(!app.core.show_context());
         // A captured Esc (e.g. a drawer text input holds focus) must NOT
         // leak to the global handler.
         app.core.set_show_context(true);
@@ -6472,7 +6606,7 @@ mod context_drawer_tests {
             Modifiers::empty(),
             Key::Named(Named::Escape),
         ));
-        assert!(app.core.window.show_context);
+        assert!(app.core.show_context());
     }
 }
 

@@ -22,6 +22,55 @@ pub enum ThemeChoice {
     Light,
 }
 
+/// Which Windows backdrop material to request when glass is enabled.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GlassMaterial {
+    /// Windows 11 Mica: samples the desktop wallpaper.
+    #[default]
+    #[serde(rename = "mica")]
+    Mica,
+    /// Windows Acrylic: blurs the windows behind the app.
+    #[serde(rename = "acrylic")]
+    Acrylic,
+}
+
+impl GlassMaterial {
+    /// Every material, in the order the settings drawer lists them.
+    pub const ALL: [GlassMaterial; 2] = [GlassMaterial::Mica, GlassMaterial::Acrylic];
+
+    /// The user-facing name of this material.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Mica => "Mica",
+            Self::Acrylic => "Acrylic",
+        }
+    }
+}
+
+/// The smallest Windows glass overlay opacity, in percent.
+pub const MIN_GLASS_OVERLAY_ALPHA: u8 = 0;
+
+/// The largest Windows glass overlay opacity, in percent: the window
+/// surface is fully opaque.
+pub const MAX_GLASS_OVERLAY_ALPHA: u8 = 100;
+
+/// Default Windows glass overlay opacity, in percent.
+///
+/// The theme background is drawn at half strength over the backdrop: enough
+/// to keep text readable over bright or busy content while the blur still
+/// shows through.
+pub const DEFAULT_GLASS_OVERLAY_ALPHA: u8 = 50;
+
+/// Clamp a glass overlay opacity percentage to the range settings accepts.
+#[must_use]
+pub fn clamp_glass_overlay_alpha(percent: i32) -> u8 {
+    percent.clamp(
+        i32::from(MIN_GLASS_OVERLAY_ALPHA),
+        i32::from(MAX_GLASS_OVERLAY_ALPHA),
+    ) as u8
+}
+
 /// The `AppSettings` document persisted by each frontend.
 ///
 /// Field order and serde names are part of the on-disk format: unknown
@@ -38,6 +87,14 @@ pub struct AppSettings {
     /// Whether to request a frosted (blur) backdrop from the platform.
     #[serde(default = "default_true")]
     pub glass_enabled: bool,
+    /// Windows backdrop material requested while glass is enabled.
+    #[serde(default)]
+    pub glass_material: GlassMaterial,
+    /// Opacity percentage (0-100) of the theme background drawn over the
+    /// Windows glass backdrop: 0 shows only the backdrop, 100 is an opaque
+    /// window.
+    #[serde(default = "default_glass_overlay_alpha")]
+    pub glass_overlay_alpha: u8,
     /// Hide the `.md` extension on note rows in the file tree (Obsidian's
     /// default presentation).
     #[serde(default = "default_true")]
@@ -277,12 +334,18 @@ fn default_autosave_secs() -> u64 {
     2
 }
 
+fn default_glass_overlay_alpha() -> u8 {
+    DEFAULT_GLASS_OVERLAY_ALPHA
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
             last_vault: None,
             theme: ThemeChoice::default(),
             glass_enabled: true,
+            glass_material: GlassMaterial::default(),
+            glass_overlay_alpha: DEFAULT_GLASS_OVERLAY_ALPHA,
             hide_md_extension: true,
             scroll_sync: true,
             auto_pair: true,
@@ -472,6 +535,8 @@ mod tests {
         let settings = AppSettings {
             last_vault: Some(PathBuf::from("/home/nn/Notes")),
             theme: ThemeChoice::Dark,
+            glass_material: GlassMaterial::Acrylic,
+            glass_overlay_alpha: 70,
             reading_margin: ReadingMargin::Spacious,
             default_pane: PaneMode::Reading,
             link_path_format: LinkPathFormat::Relative,
@@ -515,6 +580,8 @@ mod tests {
         assert_eq!(loaded.last_vault, Some(PathBuf::from("/notes")));
         assert_eq!(loaded.theme, ThemeChoice::System);
         assert!(loaded.glass_enabled);
+        assert_eq!(loaded.glass_material, GlassMaterial::Mica);
+        assert_eq!(loaded.glass_overlay_alpha, DEFAULT_GLASS_OVERLAY_ALPHA);
         assert!(loaded.hide_md_extension);
         assert!(loaded.scroll_sync);
         assert!(loaded.auto_pair);
@@ -529,5 +596,38 @@ mod tests {
         assert!(loaded.sidebar_open);
         assert_eq!(loaded.autosave_secs, 2);
         assert_eq!(loaded.default_pane, PaneMode::Live);
+    }
+
+    #[test]
+    fn glass_material_serializes_as_a_word_with_mica_default() {
+        assert_eq!(GlassMaterial::default(), GlassMaterial::Mica);
+        assert_eq!(
+            serde_json::to_string(&GlassMaterial::Mica).unwrap(),
+            r#""mica""#
+        );
+        assert_eq!(
+            serde_json::to_string(&GlassMaterial::Acrylic).unwrap(),
+            r#""acrylic""#
+        );
+        assert_eq!(
+            serde_json::from_str::<GlassMaterial>(r#""acrylic""#).unwrap(),
+            GlassMaterial::Acrylic
+        );
+        for material in GlassMaterial::ALL {
+            assert!(!material.label().is_empty());
+        }
+    }
+
+    #[test]
+    fn glass_overlay_alpha_is_a_percentage_with_a_readable_default() {
+        assert_eq!(DEFAULT_GLASS_OVERLAY_ALPHA, 50);
+        assert_eq!(clamp_glass_overlay_alpha(-10), MIN_GLASS_OVERLAY_ALPHA);
+        assert_eq!(clamp_glass_overlay_alpha(0), 0);
+        assert_eq!(clamp_glass_overlay_alpha(50), 50);
+        assert_eq!(clamp_glass_overlay_alpha(100), MAX_GLASS_OVERLAY_ALPHA);
+        assert_eq!(clamp_glass_overlay_alpha(250), MAX_GLASS_OVERLAY_ALPHA);
+        // Persisted as a plain percentage number.
+        let json = serde_json::to_string(&AppSettings::default()).unwrap();
+        assert!(json.contains(r#""glass_overlay_alpha":50"#));
     }
 }

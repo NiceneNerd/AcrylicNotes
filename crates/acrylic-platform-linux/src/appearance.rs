@@ -2,24 +2,19 @@
 //!
 //! `acrylic-glass` keeps the per-platform detection (on Linux: Wayland
 //! session detection — `WAYLAND_DISPLAY`/`XDG_SESSION_TYPE`; X11 reports
-//! opaque). This adapter translates its answer into the neutral
-//! [`Backdrop`] contract; the mapping stays lossless because the cosmic
-//! frontend only distinguishes blur from opaque today.
+//! opaque; on Windows: Mica). This adapter translates its answer into the
+//! neutral [`Backdrop`] contract.
 
 use acrylic_glass::GlassStyle;
 use acrylic_platform::{AppearanceService, Backdrop};
 
-/// The Linux appearance service.
+/// The appearance service backed by the `acrylic-glass` probe.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct GlassAppearance;
 
 impl AppearanceService for GlassAppearance {
     fn preferred_backdrop(&self) -> Backdrop {
-        let preferred = acrylic_glass::platform::native().probe().preferred;
-        match preferred {
-            GlassStyle::Blur => Backdrop::Blur,
-            _ => Backdrop::Opaque,
-        }
+        to_backdrop(acrylic_glass::platform::native().probe().preferred)
     }
 }
 
@@ -29,7 +24,9 @@ impl AppearanceService for GlassAppearance {
 pub fn to_backdrop(style: GlassStyle) -> Backdrop {
     match style {
         GlassStyle::Blur => Backdrop::Blur,
-        _ => Backdrop::Opaque,
+        GlassStyle::Mica => Backdrop::Mica,
+        GlassStyle::Acrylic => Backdrop::Acrylic,
+        GlassStyle::Opaque | GlassStyle::Vibrancy | GlassStyle::LiquidGlass => Backdrop::Opaque,
     }
 }
 
@@ -38,12 +35,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_blur_maps_to_a_blur_backdrop() {
+    fn every_native_style_maps_to_its_backdrop() {
         assert_eq!(to_backdrop(GlassStyle::Blur), Backdrop::Blur);
+        assert_eq!(to_backdrop(GlassStyle::Mica), Backdrop::Mica);
+        assert_eq!(to_backdrop(GlassStyle::Acrylic), Backdrop::Acrylic);
         for opaque_like in [
             GlassStyle::Opaque,
-            GlassStyle::Mica,
-            GlassStyle::Acrylic,
             GlassStyle::Vibrancy,
             GlassStyle::LiquidGlass,
         ] {
@@ -53,9 +50,12 @@ mod tests {
 
     #[test]
     fn the_probe_runs_and_returns_a_neutral_answer() {
-        // The probe is environment-dependent (Wayland vs X11 in CI), so
-        // assert the shape, not the value.
+        // The probe is environment-dependent (Wayland vs X11 vs Windows in
+        // CI), so assert the shape, not the value.
         let backdrop = GlassAppearance.preferred_backdrop();
-        assert!(matches!(backdrop, Backdrop::Opaque | Backdrop::Blur));
+        assert!(matches!(
+            backdrop,
+            Backdrop::Opaque | Backdrop::Blur | Backdrop::Mica | Backdrop::Acrylic
+        ));
     }
 }

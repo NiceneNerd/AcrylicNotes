@@ -31,23 +31,25 @@ unicode-segmentation = "1"
 # For decoding the app icon at runtime (embedded via include_bytes!).
 image = { version = "0.25", features = ["png"] }
 
-# libcosmic (and its vendored iced submodule) come from git so the build does
-# not depend on a local checkout. Pinned libcosmic commit:
-# 95236a944bfd51c63a2fc65fe50a592c47168d40 (2026-10-27).
-# libcosmic vendors iced (pop-os/iced.git submodule commit
-# 229186b5180b6217d93866c912e6373ac378b231) via `path = "./iced"`. Because
-# that vendored iced is a path source while a direct `iced` git dependency
-# would be a separate crate instance, features no longer unify across them.
-# `app` uses `cosmic::iced::*` exclusively, so it drops its direct `iced`
-# dependency and enables the features it needs on libcosmic instead.
+# libcosmic comes from the NiceneNerd/libcosmic fork, branch `acrylicnotes`
+# (pop-os/libcosmic master plus Windows-only patches: a backdrop layer that
+# applies DWM Mica/Acrylic materials, makes the theme translucent while one is
+# active, and sets the overlay opacity). The fork builds iced from the
+# NiceneNerd/iced fork, branch `acrylicnotes`, which carries the iced_wgpu
+# fix that keeps transparent surfaces working on Windows (uses wgpu's
+# environment backend options and prefers PreMultiplied alpha). Scheduled
+# sync workflows in both forks merge upstream master when
+# the merge is clean and both builds compile. Cargo.lock pins the commits;
+# refresh them on purpose with `cargo update -p libcosmic -p iced` and re-test.
+# `app` uses `cosmic::iced::*` exclusively and drops its direct `iced`
+# dependency, enabling the iced features it needs on libcosmic instead.
 #
-# NOTE: libcosmic's vendored iced is built with `image-without-codecs` and
-# libcosmic exposes no `iced/image` feature, so image *decoding* for
-# `cosmic::iced::widget::image` is not available at this pinned commit.
+# NOTE: iced is built with `image-without-codecs` and libcosmic exposes no
+# `iced/image` feature, so image *decoding* for `cosmic::iced::widget::image`
+# is not available.
 [dependencies.libcosmic]
-# TEMPORARY TEST: original pop-os libcosmic at 95236a9 (with .expect())
-git = "https://github.com/pop-os/libcosmic.git"
-rev = "95236a944bfd51c63a2fc65fe50a592c47168d40"
+git = "https://github.com/NiceneNerd/libcosmic"
+branch = "acrylicnotes"
 default-features = false
 # NOTE: `a11y` (accesskit) is intentionally NOT in the base feature set.
 # Cargo unifies (cannot subtract) features across the base + target-specific
@@ -60,16 +62,14 @@ features = ["wgpu", "tokio", "highlighter"]
 # winit everywhere else (a11y/accesskit disabled on Windows).
 # `cargo tree --target <triple> -e features` shows the result.
 [target.'cfg(target_os = "linux")'.dependencies.libcosmic]
-# TEMPORARY TEST: original pop-os libcosmic at 95236a9 (with .expect())
-git = "https://github.com/pop-os/libcosmic.git"
-rev = "95236a944bfd51c63a2fc65fe50a592c47168d40"
+git = "https://github.com/NiceneNerd/libcosmic"
+branch = "acrylicnotes"
 default-features = false
 features = ["wayland", "dbus-config", "a11y", "highlighter"]
 
 [target.'cfg(not(target_os = "linux"))'.dependencies.libcosmic]
-# TEMPORARY TEST: original pop-os libcosmic at 95236a9 (with .expect())
-git = "https://github.com/pop-os/libcosmic.git"
-rev = "95236a944bfd51c63a2fc65fe50a592c47168d40"
+git = "https://github.com/NiceneNerd/libcosmic"
+branch = "acrylicnotes"
 default-features = false
 features = ["winit", "highlighter"]
 

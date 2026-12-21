@@ -121,10 +121,10 @@ Previously confirmed (M2):
   binutils rejects modern rustc `.drectve` directives). **71 acrylic-core +
   acrylic-md tests, including the golden suite, run and PASS under Wine in the
   container** (2026-10-31). Caveat: Wine is not real Windows.
-  libcosmic itself does not compile for Windows yet — fails in upstream
-  `accesskit_winit` (E0782, pre-2021 `&Trait` argument syntax) on both the
-  host mingw toolchain and cross's container toolchain — so the GUI remains
-  unbuildable there until that pin is updated. Also note: **Wine rejects
+  Older status (M0-M2): libcosmic did not compile for Windows then (an
+  `accesskit_winit` error in the old toolchain). The GUI now builds and runs
+  on Windows 11 using the NiceneNerd/libcosmic and NiceneNerd/iced forks
+  (Mica/Acrylic backdrop; see the GUI sections below). Also note: **Wine rejects
   filenames containing combining characters** (ERROR_INVALID_NAME) — real
   NTFS accepts them, but we cannot verify that without real Windows, so the
   corpus's NFD-named fixture is exercised on Unix only (its test is
@@ -217,9 +217,9 @@ switcher, with the behaviors and limits decided for M4:
   that ignores capture status (so they work while the editor has focus):
   Ctrl+P toggles the switcher, Ctrl+S saves. Everything else is filtered
   out in `update`.
-- **Known fmt-gate note:** libcosmic + iced now come from git repos pinned in
-  `app/Cargo.toml` instead of a local checkout, so there is no external
-  checkout on disk for `cargo fmt` to rewrite. The gate uses
+- **Known fmt-gate note:** libcosmic and iced come from the NiceneNerd git
+  forks instead of a local checkout, so `cargo fmt --all` does not touch them
+  and there is no external tree on disk for it to rewrite. The gate uses
   `cargo fmt -p acrylic-glass -p acrylic-core -p acrylic-md -p app` to keep
   formatting limited to our own crates (`cargo fmt --all -- --check` stays
   green).
@@ -253,13 +253,31 @@ manipulation, per the M4c plan and user decisions:
   compositor and the theme's frosted-windows setting; without support the
   translucent surfaces (editor dark overlay, switcher dialog) simply stay
   unblurred — never an error. The offered style shows as "Backdrop:
-  <style>" on the empty state.
+  <style>" on the empty state. On Windows the app reports the material
+  (Mica, or Acrylic when asked) to the libcosmic fork's backdrop layer
+  (`NiceneNerd/libcosmic`, branch `acrylicnotes`, with iced from
+  `NiceneNerd/iced`):
+  DWM is asked for it when the window opens and on theme changes, and the
+  theme stays translucent while a material is in place: the window surface
+  draws the theme background over the whole window at the user's overlay
+  percentage (`AppSettings.glass_overlay_alpha`, default 50; 0 shows only
+  the material, 100 is an opaque window) so text keeps contrast over bright
+  or busy content. A refused material falls back to the opaque surface (and
+  the settings drawer says that Windows refused the material). On Windows
+  the settings drawer's View section has a "Glass effects" toggle, a
+  "Material" choice (Mica or Acrylic), and an "Overlay opacity" stepper
+  (5% steps, 0-100%); all persist in `AppSettings.glass_enabled`/
+  `glass_material`/`glass_overlay_alpha` (default `mica`/50). The material
+  and glass toggle apply live via `Action::BackdropRefresh`; the overlay is
+  read on every view pass, so it applies live too.
 - **Theme**: dark/light toggle in the header (label shows the target
-  theme), applied via `Action::AppThemeChange` and persisted in
-  `AppSettings.theme` (`system` follows the desktop). `AppSettings` also
-  gained `glass_enabled` (default true); pre-M4c settings files keep
-  working through serde defaults, and vault open load-modify-stores
-  instead of overwriting.
+  theme) and System/Dark/Light choices in the settings drawer, applied
+  via `Action::AppThemeChange` and persisted in `AppSettings.theme`
+  (`system` follows the desktop). `AppSettings` also gained
+  `glass_enabled` (default true), `glass_material` (default `mica`), and
+  `glass_overlay_alpha` (default 50); pre-M4c settings files keep working
+  through serde defaults, and vault open load-modify-stores instead of
+  overwriting.
 - **Keyboard shortcuts** (all through the global `listen_with`
   subscription): Ctrl+P switcher, Ctrl+S save, Ctrl+D daily note,
   Ctrl+Shift+F search panel, Ctrl+W close tab, Esc cancels an open
