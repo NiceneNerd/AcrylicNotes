@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, restructure/cross-platform]
+    branches: [dominus, restructure/cross-platform]
   pull_request:
-    branches: [main]
+    branches: [dominus]
 
 env:
   CARGO_TERM_COLOR: always
