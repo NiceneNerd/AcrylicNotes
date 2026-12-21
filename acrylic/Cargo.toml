@@ -1,5 +1,5 @@
 [package]
-name = "app"
+name = "acrylic"
 version = "0.1.0"
 edition = "2021"
 description = "Acrylic Notes — libcosmic GUI (M4)"
@@ -43,7 +43,7 @@ image = { version = "0.25", features = ["png"] }
 # sync workflows in both forks merge upstream master when
 # the merge is clean and both builds compile. Cargo.lock pins the commits;
 # refresh them on purpose with `cargo update -p libcosmic -p iced` and re-test.
-# `app` uses `cosmic::iced::*` exclusively and drops its direct `iced`
+# `acrylic` uses `cosmic::iced::*` exclusively and drops its direct `iced`
 # dependency, enabling the iced features it needs on libcosmic instead.
 #
 # NOTE: iced is built with `image-without-codecs` and libcosmic exposes no

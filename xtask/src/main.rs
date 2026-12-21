@@ -19,12 +19,12 @@
 
 use std::process::{exit, Command};
 
-const APP_CRATE: &str = "app";
+const GUI_CRATE: &str = "acrylic";
 
 /// The GUI-free workspace members (the default-members set): the layers that
 /// must compile and test without libcosmic, iced, windows, or windows-reactor.
 /// Documented here; `check-shared`/`test-shared` enforce it via
-/// `cargo ... --workspace --exclude app`.
+/// `cargo ... --workspace --exclude acrylic`.
 #[allow(dead_code)]
 const SHARED_CRATES: &[&str] = &[
     "acrylic-core",
@@ -49,22 +49,22 @@ const WINDOWS_SHARED_CRATES: &[&str] = &[
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
-        Some("check-shared") => run_cargo(&["check", "--workspace", "--exclude", APP_CRATE]),
+        Some("check-shared") => run_cargo(&["check", "--workspace", "--exclude", GUI_CRATE]),
         Some("test-shared") => run_cargo(&[
             "test",
             "--workspace",
             "--no-fail-fast",
             "--exclude",
-            APP_CRATE,
+            GUI_CRATE,
         ]),
         Some("test-linux") => run_cargo(&[
             "test",
             "--workspace",
             "--no-fail-fast",
             "--exclude",
-            APP_CRATE,
+            GUI_CRATE,
         ]),
-        Some("build-linux") => run_cargo(&["build", "--workspace", "--exclude", APP_CRATE]),
+        Some("build-linux") => run_cargo(&["build", "--workspace", "--exclude", GUI_CRATE]),
         Some("test-windows-core") => {
             let target = args
                 .get(2)

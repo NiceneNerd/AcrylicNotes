@@ -220,7 +220,7 @@ switcher, with the behaviors and limits decided for M4:
 - **Known fmt-gate note:** libcosmic and iced come from the NiceneNerd git
   forks instead of a local checkout, so `cargo fmt --all` does not touch them
   and there is no external tree on disk for it to rewrite. The gate uses
-  `cargo fmt -p acrylic-glass -p acrylic-core -p acrylic-md -p app` to keep
+  `cargo fmt -p acrylic-glass -p acrylic-core -p acrylic-md -p acrylic` to keep
   formatting limited to our own crates (`cargo fmt --all -- --check` stays
   green).
 
@@ -320,7 +320,7 @@ manipulation, per the M4c plan and user decisions:
 New `acrylic-web` crate: axum, same core and IR as everything else,
 server-rendered HTML, no JavaScript. Added to the workspace's
 default-members, so plain `cargo fmt`/`clippy`/`test` cover it (fmt gate
-now `-p acrylic-glass -p acrylic-core -p acrylic-md -p app -p acrylic-web`).
+now `-p acrylic-glass -p acrylic-core -p acrylic-md -p acrylic -p acrylic-web`).
 
 - **Run**: `acrylic-web [VAULT_PATH] [--port N] [--bind ADDR] [--token T]
   [--no-auth]`. The vault defaults to the GUI's last-used vault
@@ -707,7 +707,7 @@ All chord changes below supersede the M4c follow-up section above.
 ### Editor text contrast on any theme
 
 - The editor's colors are contrast-guaranteed rather than trusted from
-  the theme (app/src/contrast.rs). The body text is the theme palette's
+  the theme (acrylic/src/contrast.rs). The body text is the theme palette's
   `neutral_9`, which the default palettes make near-black/near-white —
   but a custom palette can set it to a mid-gray: a user theme measured
   at 2.15:1 WCAG against the editor surface, below every readability
@@ -752,7 +752,7 @@ from the user's first look at them (D).
 
 - **Highlighted in the editors** (A1): iced's highlighter is syntect's
   Markdown grammar, which knows nothing about `[[wikilinks]]` — they came
-  out as plain text. `app/src/highlight.rs` now wraps that highlighter
+  out as plain text. `acrylic/src/highlight.rs` now wraps that highlighter
   and paints the links itself: the target half in the theme's accent,
   the custom-label half in its green, so the two halves of `[[Note|as
   written]]` read as two things. Both the source editor and the live
