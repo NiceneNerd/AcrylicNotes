@@ -623,6 +623,7 @@ pub struct AcrylicNotes {
     pub glass_material: settings::GlassMaterial,
     /// Opacity percentage (0-100) of the theme background drawn over the
     /// Windows glass backdrop (persisted; 0 = pure backdrop, 100 = opaque).
+    #[cfg(target_os = "windows")]
     pub glass_overlay_alpha: u8,
     /// Windows only: DWM refused the requested material, so the window stays
     /// opaque. Cleared the next time DWM accepts a material or glass is off.
@@ -3814,6 +3815,7 @@ impl cosmic::Application for AcrylicNotes {
             glass_style: acrylic_glass::GlassStyle::Opaque,
             glass_enabled: persisted.glass_enabled,
             glass_material: persisted.glass_material,
+            #[cfg(target_os = "windows")]
             glass_overlay_alpha: settings::clamp_glass_overlay_alpha(i32::from(
                 persisted.glass_overlay_alpha,
             )),
@@ -6093,6 +6095,7 @@ mod find_tests {
             glass_style: acrylic_glass::GlassStyle::Opaque,
             glass_enabled: true,
             glass_material: settings::GlassMaterial::default(),
+            #[cfg(target_os = "windows")]
             glass_overlay_alpha: acrylic_app::settings::DEFAULT_GLASS_OVERLAY_ALPHA,
             #[cfg(target_os = "windows")]
             backdrop_refused: false,

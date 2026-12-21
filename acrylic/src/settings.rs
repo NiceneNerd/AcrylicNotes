@@ -9,9 +9,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+#[cfg(target_os = "windows")]
+pub use acrylic_app::settings::clamp_glass_overlay_alpha;
 pub use acrylic_app::settings::{
-    clamp_font_size, clamp_glass_overlay_alpha, AppSettings, GlassMaterial, LinkPathFormat,
-    PaneMode, ReadingMargin, ThemeChoice, TreeSort,
+    clamp_font_size, AppSettings, GlassMaterial, LinkPathFormat, PaneMode, ReadingMargin,
+    ThemeChoice, TreeSort,
 };
 
 /// `$XDG_CONFIG_HOME/acrylic-notes/settings.json`.

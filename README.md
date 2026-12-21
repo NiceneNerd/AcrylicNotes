@@ -90,7 +90,7 @@ resolver, and backlink lookup to scripts.
 Start the app from the workspace:
 
 ```sh
-cargo run -p app
+cargo run -p acrylic
 ```
 
 On first launch, enter the path to a vault folder and press **Open vault**.
@@ -130,18 +130,18 @@ GUI settings file, with a read-only fallback to the pre-rename
 
 ### CLI
 
-`acrylic` is a read-only command-line view of the same vault core:
+`acrylic-cli` is a read-only command-line view of the same vault core:
 
 ```sh
 # List notes, attachments, and tags.
-cargo run -p acrylic-core --bin acrylic -- index /path/to/vault
+cargo run -p acrylic-core --bin acrylic-cli -- index /path/to/vault
 
 # Resolve a link target as if it came from a note.
-cargo run -p acrylic-core --bin acrylic -- resolve /path/to/vault \
+cargo run -p acrylic-core --bin acrylic-cli -- resolve /path/to/vault \
   "notes/Welcome.md" "Getting Started"
 
 # List notes that link to a note.
-cargo run -p acrylic-core --bin acrylic -- backlinks /path/to/vault \
+cargo run -p acrylic-core --bin acrylic-cli -- backlinks /path/to/vault \
   "notes/Getting Started.md"
 ```
 
@@ -155,8 +155,8 @@ Each tagged release publishes prebuilt archives for Linux x86_64 and Windows
 x86_64 on the
 [releases page](https://github.com/NiceneNerd/AcrylicNotes/releases), with
 SHA-256 checksums and shell and PowerShell installers. The archives are named
-`app` (GUI), `acrylic-web` (web server), and `acrylic-core` (CLI, binary
-`acrylic`).
+`acrylic` (GUI), `acrylic-web` (web server), and `acrylic-core` (CLI, binary
+`acrylic-cli`).
 
 To build from source, you need:
 
@@ -165,7 +165,7 @@ To build from source, you need:
   from git forks. On Debian and Ubuntu, install `libxkbcommon-dev` (the
   package CI installs) with `sudo apt install libxkbcommon-dev`.
 - The UI-free crates, the web server, and the CLI need only Rust. Plain
-  `cargo` commands skip the `app` package because it is outside
+  `cargo` commands skip the `acrylic` package because it is outside
   `default-members`.
 
 The first GUI build fetches the `libcosmic` and `iced` forks from git and
@@ -173,17 +173,17 @@ compiles the toolkit; later GUI builds are incremental.
 
 ```sh
 # GUI
-cargo build --release -p app
+cargo build --release -p acrylic
 
 # Read-only web server
 cargo build --release -p acrylic-web
 
 # CLI
-cargo build --release -p acrylic-core --bin acrylic
+cargo build --release -p acrylic-core --bin acrylic-cli
 ```
 
-The binaries land in `target/release/` as `app`, `acrylic-web`, and
-`acrylic`. Plain `cargo build --release` builds the default members only
+The binaries land in `target/release/` as `acrylic`, `acrylic-web`, and
+`acrylic-cli`. Plain `cargo build --release` builds the default members only
 (the GUI is outside `default-members`); use `--workspace` to build
 everything including the GUI. Windows cross-compilation helpers live in
 `xtask`: run `cargo run -p xtask -- help`, or see `AGENTS.md` for the
@@ -203,7 +203,7 @@ Run the checks that CI runs before opening a pull request:
 cargo fmt --all -- --check
 cargo clippy --workspace -- -D warnings
 cargo test --workspace --no-fail-fast
-cargo test -p app
+cargo test -p acrylic
 ```
 
 On Linux, clippy and the GUI tests need `libxkbcommon-dev`. Include the

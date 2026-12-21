@@ -7,11 +7,11 @@ members = [
     "acrylic-glass",
     "acrylic-core",
     "acrylic-md",
-    "app",
+    "acrylic",
     "acrylic-web",
     "xtask",
 ]
-# `app` is the libcosmic GUI (libcosmic comes from the NiceneNerd/libcosmic
+# `acrylic` is the libcosmic GUI (libcosmic comes from the NiceneNerd/libcosmic
 # fork), so the default commands build/test the UI-free layers only. Use
 # `--workspace` explicitly for the whole tree.
 default-members = [

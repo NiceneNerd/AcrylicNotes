@@ -35,7 +35,7 @@ Three layers; only the last depends on a GUI toolkit.
 2. `acrylic-md`: comrak parse plus an Obsidian-extension pass, lowered into an
    own IR (`ir.rs`). The IR is the contract between frontends: an IR-to-HTML
    renderer (web) and an IR-to-widgets renderer (GUI).
-3. Frontends: `app` (libcosmic GUI), `serve` (axum, server-rendered HTML,
+3. Frontends: `acrylic` (libcosmic GUI), `acrylic-web` (axum, server-rendered HTML,
    no JS). Glass lives in a small `acrylic-glass` crate behind a trait.
 
 Target workspace layout:
@@ -44,7 +44,7 @@ Target workspace layout:
 acrylic-core/   scan, watch, index, resolve, frontmatter, atomic writes, CLI
 acrylic-md/     ir.rs, inline.rs (extract/lower), ast lowering, html renderer
 acrylic-glass/  trait Backdrop + per-platform impls
-app/          libcosmic GUI (Linux and Windows)
+acrylic/        libcosmic GUI (Linux and Windows)
 acrylic-web/    axum read-only web server (server-rendered HTML, no JS)
 ```
 
@@ -81,7 +81,7 @@ forms; the milestone structure below still applies.)
 - `examples/gaps.rs`: demonstrates the known gaps in section 4.3.
 
 `feature-split-test/`: stand-in crate proving per-target feature selection
-(see 4.1). Run `cargo tree --target <triple> -e features` inside `app/`.
+(see 4.1). Run `cargo tree --target <triple> -e features` inside `acrylic/`.
 
 Commands: `cd acrylic-notes && cargo test && cargo run --example e2e`.
 NOTE: it was built with a very old cargo (1.75), so comrak is pinned
@@ -212,8 +212,8 @@ Linux. If NOT, fall back to plain iced + winit and keep the rest of the plan.
   debounce that ignores the app's own writes.
 - Safe write path (see section 2) with unit tests, including a test that an
   unedited frontmatter block is byte-identical after a body edit.
-- CLI: `acrylic index <dir>`, `acrylic resolve <dir> <from> <target>`,
-  `acrylic backlinks <dir> <note>`.
+- CLI: `acrylic-cli index <dir>`, `acrylic-cli resolve <dir> <from> <target>`,
+  `acrylic-cli backlinks <dir> <note>`.
 
 Acceptance: CLI works on a real vault (user will supply one; until then
 generate a synthetic vault in tests); fix all section 4.3 definite gaps.

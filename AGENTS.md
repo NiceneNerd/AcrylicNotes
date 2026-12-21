@@ -16,7 +16,7 @@ Three layers; only the last depends on a GUI toolkit:
 2. `acrylic-md` — comrak parse + Obsidian extensions → IR (`Doc`/`Block`/`Inline`). The IR
    is the contract between frontends: an IR→HTML renderer (web) and an IR→widgets
    renderer (GUI) both consume `Doc`.
-3. Frontends: `app` (libcosmic GUI, built on Linux and Windows) and `acrylic-web`
+3. Frontends: `acrylic` (libcosmic GUI, built on Linux and Windows) and `acrylic-web`
    (axum, server-rendered HTML, no JS). Glass lives in the small `acrylic-glass` crate
    behind a `Backdrop` trait.
 
@@ -32,11 +32,11 @@ Three layers; only the last depends on a GUI toolkit:
 | `acrylic-glass` | Backdrop trait + per-OS impls. |
 | `acrylic-core` | UI-free vault. |
 | `acrylic-md` | Markdown pipeline. |
-| `app` | libcosmic GUI (libcosmic from the NiceneNerd fork; Linux and Windows). |
+| `acrylic` | libcosmic GUI and main `acrylic` binary (libcosmic from the NiceneNerd fork; Linux and Windows). |
 | `acrylic-web` | Read-only web server. |
 | `xtask` | Maintenance tasks. |
 
-`default-members` excludes `app` (the GUI; libcosmic and iced come from the
+`default-members` excludes `acrylic` (the GUI; libcosmic and iced come from the
 NiceneNerd git forks), so plain `cargo` commands build/test the UI-free layers
 only. Use `--workspace` for the whole tree.
 
@@ -66,11 +66,11 @@ Toolchain: Rust 1.100 (no rust-toolchain pin checked in; CI uses `dtolnay/rust-t
 - Format: `cargo fmt --all -- --check` (CI). libcosmic and iced are git
   dependencies, so `cargo fmt --all` only formats this workspace (keep fork
   edits rustfmt-clean in the forks). The historical gate uses a subset:
-  `cargo fmt -p acrylic-glass -p acrylic-core -p acrylic-md -p app -p acrylic-web`.
+  `cargo fmt -p acrylic-glass -p acrylic-core -p acrylic-md -p acrylic -p acrylic-web`.
 - Clippy: `cargo clippy --workspace -- -D warnings`
   (cross-target: `cargo clippy --target x86_64-pc-windows-gnu -p acrylic-core -p acrylic-md -p acrylic-app -p acrylic-platform --tests -- -D warnings`).
-- Tests (UI-free): `cargo test --workspace --no-fail-fast` (default members exclude `app`).
-- Tests including GUI: `cargo test -p app` (needs network/git).
+- Tests (UI-free): `cargo test --workspace --no-fail-fast` (default members exclude `acrylic`).
+- Tests including GUI: `cargo test -p acrylic` (needs network/git).
 - Windows cross-compile shared crates:
   `cargo check --tests --target x86_64-pc-windows-gnu -p acrylic-core -p acrylic-md -p acrylic-app -p acrylic-platform`.
 
@@ -82,9 +82,9 @@ xtask (`cargo run -p xtask -- <cmd>`):
 
 Binaries:
 
-- `cargo run -p acrylic-core --bin acrylic -- index|resolve|backlinks <dir> ...`
+- `cargo run -p acrylic-core --bin acrylic-cli -- index|resolve|backlinks <dir> ...`
 - `cargo run -p acrylic-web -- [VAULT_PATH] [--port N] [--bind ADDR] [--token T] [--no-auth]`
-- `cargo run -p app` (libcosmic GUI; Linux and Windows)
+- `cargo run -p acrylic` (libcosmic GUI; Linux and Windows)
 
 Windows cross tooling: `cross` (Docker, `:main` windows-gnu image) or local mingw + wine
 (`.cargo/config.toml` sets linker/runner). `Cross.toml` pins the windows-gnu image to `:main`.
