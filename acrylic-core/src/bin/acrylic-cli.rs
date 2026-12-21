@@ -1,9 +1,9 @@
-//! `vault` CLI — M1 acceptance tool over acrylic-core.
+//! `acrylic-cli` — M1 acceptance tool over acrylic-core.
 //!
 //! usage:
-//!   acrylic index <dir>                    list notes/attachments/tags
-//!   acrylic resolve <dir> <from> <target>  resolve a link from a note
-//!   acrylic backlinks <dir> <note>         list notes linking to a note
+//!   acrylic-cli index <dir>                    list notes/attachments/tags
+//!   acrylic-cli resolve <dir> <from> <target>  resolve a link from a note
+//!   acrylic-cli backlinks <dir> <note>         list notes linking to a note
 //!
 //! Read-only: it never writes to the vault.
 
@@ -11,7 +11,7 @@ use std::path::Path;
 
 use acrylic_core::Vault;
 
-const USAGE: &str = "usage:\n  acrylic index <dir>\n  acrylic resolve <dir> <from-note> <target>\n  acrylic backlinks <dir> <note>";
+const USAGE: &str = "usage:\n  acrylic-cli index <dir>\n  acrylic-cli resolve <dir> <from-note> <target>\n  acrylic-cli backlinks <dir> <note>";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

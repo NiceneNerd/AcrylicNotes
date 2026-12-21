@@ -82,7 +82,7 @@ xtask (`cargo run -p xtask -- <cmd>`):
 
 Binaries:
 
-- `cargo run -p acrylic-core --bin acrylic -- index|resolve|backlinks <dir> ...`
+- `cargo run -p acrylic-core --bin acrylic-cli -- index|resolve|backlinks <dir> ...`
 - `cargo run -p acrylic-web -- [VAULT_PATH] [--port N] [--bind ADDR] [--token T] [--no-auth]`
 - `cargo run -p app` (libcosmic GUI; Linux and Windows)
 
